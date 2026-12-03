@@ -35,6 +35,40 @@ than the current layout. After merging their work:
    were painted against; `Model/Level/`'s file of the same name gives 5 of them different colours),
    and `ScanningTable` remaps `Texture_airport256b` to `Model/Environment/StageSelect/texture/`.
 
+## Unity MCP (connecting Claude Code)
+
+Since 3 Dec 2026 Claude Code talks to the Editor through **Unity's own MCP server**, shipped in the
+`com.unity.ai.assistant` package (2.23.0-pre.1). It replaces the Coplay `com.coplaydev.unity-mcp`
+GitHub package and its HTTP server on `127.0.0.1:8080`, which had to be started by hand each session.
+
+- **Nothing to start.** The bridge starts with the Editor. Its status (Running/Stopped) and a
+  **Start** button are in **Edit ▸ Project Settings ▸ AI ▸ Unity MCP Server**.
+- **Claude Code launches a relay, not a URL.** When Unity opens a project it installs the relay to
+  `~/.unity/relay/`, and Claude Code runs it over stdio. The entry is local scope (private to each
+  machine, kept in `~/.claude.json`), added from the project root with:
+
+  ```bash
+  claude mcp add unity-mcp -s local -- \
+    "$HOME/.unity/relay/relay_mac_arm64.app/Contents/MacOS/relay_mac_arm64" \
+    --mcp --project-path "$PWD"
+  ```
+
+  On an Intel Mac use `relay_mac_x64`, on Windows `%USERPROFILE%\.unity\relay\relay_win.exe`. The
+  **Integrations** section of the same settings page can write this config for you.
+  `--project-path` makes the relay attach to *this* project when several Editors are open.
+- **Approve the first connection.** A new client shows under **Pending Connections** on the
+  settings page; select **Allow**. Approved clients reconnect on their own afterwards.
+- **Tools are named `Unity.*`** (`Unity.ManageScene`, `Unity.ManageGameObject`, `Unity.ManageAsset`,
+  `Unity.ReadConsole`…) and appear in Claude Code as `mcp__unity-mcp__…`. The Coplay tool names
+  (`execute_code`, `manage_asset`…) and the `unity-mcp-skill` skill belong to the old server.
+- **Don't call `get_components` on Canvas or UI objects.** Unity documents that it can freeze or
+  crash the Editor (unbounded serialization on `Canvas`, `CanvasScaler`, `GraphicRaycaster`,
+  `RectTransform`).
+- **If it won't connect:** check the bridge says Running, that the relay binary exists in
+  `~/.unity/relay/`, and that the config has `--mcp`; then restart Unity and Claude Code.
+- Unity marks this MCP server *deprecated* in favour of the Unity CLI, but it is the supported path
+  in the package version we use.
+
 ## Layout history
 
 - **There is no `New…` prefab folder anymore.** The old `Environment` / `Decoration` sets were
