@@ -122,8 +122,9 @@ public class MapController : MonoBehaviour
             // Opened the map directly in the editor. One plane on the unmasked shared asset
             // keeps the scene testable without going through the lobby.
             InputAction move = inputActions.FindAction("Map/Move", throwIfNotFound: false);
+            InputAction dash = inputActions.FindAction("Map/Dash", throwIfNotFound: false);
             inputActions.FindActionMap("Map")?.Enable();
-            AddPlane(0, soloPlaneColor, move, origin);
+            AddPlane(0, soloPlaneColor, move, dash, origin);
             return;
         }
 
@@ -153,15 +154,16 @@ public class MapController : MonoBehaviour
             clonedAssets.Add(clone);
 
             Vector3 spot = origin + Vector3.right * ((i - (players.Length - 1) * 0.5f) * planeSpacing);
-            AddPlane(index, color, clone.FindAction("Map/Move", throwIfNotFound: false), spot);
+            AddPlane(index, color, clone.FindAction("Map/Move", throwIfNotFound: false),
+                     clone.FindAction("Map/Dash", throwIfNotFound: false), spot);
         }
     }
 
-    private void AddPlane(int playerIndex, Color color, InputAction move, Vector3 position)
+    private void AddPlane(int playerIndex, Color color, InputAction move, InputAction dash, Vector3 position)
     {
         MapPlane plane = Instantiate(planePrefab, position, planePrefab.transform.rotation, transform);
         plane.name = $"Map Plane {playerIndex + 1}P";
-        plane.Initialize(playerIndex, color, move, mapCenter, mapHalfExtents);
+        plane.Initialize(playerIndex, color, move, dash, mapCenter, mapHalfExtents);
         planes.Add(plane);
         cameraTargets.Add(plane.transform);
     }

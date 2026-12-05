@@ -2,8 +2,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Editor-only sandbox bootstrap. It creates normal PlayerInputManager players with
-/// the production control schemes, so DesignScene never needs a second input path.
+/// Editor-only bootstrap for pressing Play straight in a level: with nobody joined, it creates
+/// normal PlayerInputManager players with the production control schemes. It never adds to
+/// players who joined in the lobby.
 /// </summary>
 [DefaultExecutionOrder(-200)]
 public class DebugAutoJoin : MonoBehaviour
@@ -21,10 +22,13 @@ public class DebugAutoJoin : MonoBehaviour
             return;
         }
 
-        if (PlayerInput.all.Count == 0 && keyboardPlayerCount >= 1)
-            PlayerSystem.Instance.JoinPlayer(PlayerSystem.SchemeKeyboardLeft, keyboard);
+        // Only for Play pressed straight in a level. Players who came through the lobby are the
+        // real roster: topping up a solo run to two would add a player nobody joined.
+        if (PlayerInput.all.Count > 0)
+            return;
 
-        if (PlayerInput.all.Count < 2 && keyboardPlayerCount >= 2)
+        PlayerSystem.Instance.JoinPlayer(PlayerSystem.SchemeKeyboardLeft, keyboard);
+        if (keyboardPlayerCount >= 2)
             PlayerSystem.Instance.JoinPlayer(PlayerSystem.SchemeKeyboardRight, keyboard);
 #endif
     }

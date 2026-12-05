@@ -48,7 +48,8 @@ the ring never fills. Back returns to the lobby.
 that only appeared once the ring was full — by then the choice was already made). The moment every
 plane is on one boardable stage, `LevelTicket` slides in from the left of the screen with that
 stage's flight, route, duration, star thresholds and scores, and the ring starts its 3 s fill; that
-fill *is* the reading time. If any plane leaves, the pass slides back out and the ring drains. When
+fill *is* the reading time. (A pass that followed the crowd — up for the busiest island
+with `WAITING FOR 2P 3P` — was tried on 3 Dec 2026 and reverted on 4 Dec at Fitra's ask.) If any plane leaves, the pass slides back out and the ring drains. When
 the ring is full, `MapController.Board` locks the planes and the pass gets the APPROVED stamp (the
 end card's `Approved Stamp.png` and `Sfx.Stamp`) and the status flips to `BOARDING`; `ticketSeconds`
 (0.8 s) later `SceneLoader.Load` starts the [cloud transition](../services/scene-loading.md#the-cloud-transition),
@@ -135,6 +136,17 @@ takes its colour from the player's `PlayerIndicator.CurrentColor` before the pla
 of the characters' `WalkSmoke` particle system on a `Trail` child at the tail. Stick-up follows the
 camera's flattened **up** vector, not its forward, so a camera pitched past vertical can't invert it.
 
+**Planes dash** (3 Dec 2026) on `Map/Dash`, bound exactly like `Player/Dash` (Shift per keyboard
+half, RB on a pad, LT/RT per split-pad half). Same idea as the character's dash: one sine burst of
+`dashDistance` (8 m) along the nose over `dashDuration` (0.45 s), `dashCooldown` 1 s. No sound and
+no extra animation — a barrel roll and the dash SFX were tried and removed the same day at Fitra's
+ask. A locked (boarding) plane can't dash. Measured in Play: 8.00 m.
+
+**`Map/Move` splits a shared pad like `Player/Move`** (fixed 3 Dec 2026): the left stick is bound to
+`Gamepad;GamepadLeft`, the right stick to `GamepadRight`, the d-pad to `Gamepad` only. Before, both
+halves of a split pad steered their planes with the left stick. Checked with a virtual pad masked
+to each scheme.
+
 **Whose plane is whose.** The `Map Plane` prefab's model is Carstenz's `plane1` (`Model/Plane`,
 nested `Prefab/StageSelect/plane1`, nose +Z; `Model` at scale 0.18, 3× the FBX — it was 0.12 until
 5 Oct 2026, when a blue plane on the blue sea was too hard to find). `MapPlane` paints its
@@ -204,7 +216,7 @@ down to dragging a template under `Level Islands` and setting its `Level`; the p
 
 **Routes.** Each `Map Node`'s `Route` child draws one dashed route: a `LineRenderer` (Tile texture
 mode, world-space, flat on the sea, 2.6 m wide) with `Material/World/Route Dash.mat` on
-`Shader/RouteDash.shader`, laid out by `MapRoute`. **The route finds its own end**: it runs from
+`Shader/RouteDash.shadergraph` (+ `RouteDash.hlsl`), laid out by `MapRoute`. **The route finds its own end**: it runs from
 its node to whichever node holds that level's `nextLevel`, so the routes always match the real
 unlock chain, and a stage with no next level (or one that isn't on the map) draws nothing. The
 chain is 1 → 2 → 3 → 4, so every island is joined to the next; a route to a stage that isn't in

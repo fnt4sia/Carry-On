@@ -39,19 +39,14 @@ public class DispatchGate : MonoBehaviour
     [SerializeField, Min(1)] private int gateNumber = 1;
 
     [Header("Order")]
-    [Tooltip("Colours an order may ask for. Every colour here must also be in the level's luggage " +
-             "pool, or an order that asks for it can never be filled.")]
-    [SerializeField]
-    private List<LuggageColor> palette = new() { LuggageColor.Red, LuggageColor.Green, LuggageColor.Yellow };
+    [Tooltip("Which colours an order may ask for, and how many must be wrapped, are level rules: " +
+             "LevelConfig.orderColors and wrappedLinesPerOrder.")]
     [SerializeField, Min(1)] private int minColorsPerOrder = 2;
     [SerializeField, Min(1)] private int maxColorsPerOrder = 3;
     [SerializeField, Min(1)] private int minBagsPerColor = 1;
     [SerializeField, Min(1)] private int maxBagsPerColor = 2;
     [Tooltip("Cap on the bags one order asks for in total, so a big draw still fits the timer.")]
     [SerializeField, Min(1)] private int maxBagsPerOrder = 4;
-    [Tooltip("How many of an order's colours must arrive wrapped. Needs a wrapping machine in the " +
-             "scene. 0 = never, which is Level1.")]
-    [SerializeField, Min(0)] private int wrappedLinesPerOrder;
 
     [Header("Booth")]
     [Tooltip("Centre of the booth floor. A bag whose centre is within holdRadius of it, and below " +
@@ -413,18 +408,21 @@ public class DispatchGate : MonoBehaviour
     {
         order.Clear();
         paletteDraw.Clear();
-        paletteDraw.AddRange(palette);
+
+        LevelConfig config = LevelContext.CurrentConfig;
+        if (config != null && config.orderColors != null)
+            paletteDraw.AddRange(config.orderColors);
 
         if (paletteDraw.Count == 0)
         {
-            Debug.LogError($"{nameof(DispatchGate)} '{name}' has an empty colour palette and cannot build an order.", this);
+            Debug.LogError($"{nameof(DispatchGate)} '{name}': the level's {nameof(LevelConfig.orderColors)} is empty, so no order can be built.", this);
         }
         else
         {
             int colours = Mathf.Clamp(UnityEngine.Random.Range(minColorsPerOrder, maxColorsPerOrder + 1),
                                       1, Mathf.Min(paletteDraw.Count, maxBagsPerOrder));
             int budget = maxBagsPerOrder;
-            int wrappedLines = Mathf.Min(wrappedLinesPerOrder, colours);
+            int wrappedLines = Mathf.Min(config.wrappedLinesPerOrder, colours);
 
             for (int i = 0; i < colours; i++)
             {

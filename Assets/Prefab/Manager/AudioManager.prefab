@@ -55,6 +55,11 @@ MonoBehaviour:
     volume: 1
     minPitch: 1
     maxPitch: 1
+  - name: Stage Select Music
+    clip: {fileID: 8300000, guid: 8c1b9024f37254549b24e25125730350, type: 3}
+    volume: 1
+    minPitch: 1
+    maxPitch: 1
   - name: Button Select
     clip: {fileID: 8300000, guid: e217921121a3d4ac298e6b2eb1c0c1f3, type: 3}
     volume: 1
@@ -199,4 +204,5 @@ MonoBehaviour:
   musicFadeTime: 1
   menuMusicClipName: Menu Music
   gameplayMusicClipName: Gameplay Music
+  stageSelectMusicClipName: Stage Select Music
   menuMusicSeamFade: 2

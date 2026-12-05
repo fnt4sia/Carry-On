@@ -60,9 +60,9 @@ when the real model exists; nothing in the script reads the geometry.
 
 ## Gateway
 The sliding double door. `Gateway` exposes `Open`, `Close`, and `Toggle`, driving the cached
-`AnimId.IsOpen` animator parameter. Normally driven by a `PressurePlate`; in the archived
-`Tutorial` it is driven by `TutorialRoom` instead, which opens a room's doors once its luggage is
-cleared. Both drivers just call `Open` — the door never knows which.
+`AnimId.IsOpen` animator parameter, driven by a `PressurePlate`, which just calls `Open` — the
+door doesn't know what opened it. (`TutorialRoom`, which opened a room's doors once its luggage was
+cleared, was deleted with the Tutorial scene in December 2026.)
 `Gateway_Open` /
 `Gateway_Closed` are constant-pose clips that slide `MainLeftDoor` / `MainRightDoor` along local
 Z; the transition blend is the slide.

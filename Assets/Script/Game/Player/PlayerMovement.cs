@@ -19,12 +19,12 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float movementLerpSpeed = 0.15f;
 
     [Header("Dash")]
-    [SerializeField, Min(1f)] private float dashSpeedMultiplier = 2f;
-    [Tooltip("How long the speed boost lasts.")]
-    [SerializeField, Min(0f)] private float dashDuration = 0.15f;
-    [Tooltip("How long the slide clip takes. Longer than the boost, because the body is still " +
-             "sliding while it slows back to walking speed, and the clip lands with it.")]
-    [SerializeField, Min(0f)] private float dashClipDuration = 0.25f;
+    [Tooltip("Metres the dash adds on top of walking. Spent as one sine-shaped burst over the slide " +
+             "clip: it rises through the dip, peaks at the lunge and is gone as the clip lands.")]
+    [SerializeField, Min(0f)] private float dashDistance = 3f;
+    [Tooltip("How long the slide clip, and the burst with it, takes. The trimmed clip is ~0.27 s " +
+             "at its own speed (frames 2–10 at 30 fps).")]
+    [SerializeField, Min(0.05f)] private float dashClipDuration = 0.25f;
     [SerializeField, Min(0f)] private float dashCooldown = 1f;
 
     [SerializeField] private Rigidbody playerRb;
@@ -169,12 +169,21 @@ public class PlayerMovement : MonoBehaviour
 
         DropOutsideShove();
 
-        // isDashing spans the whole slide clip; the boost is only its first dashDuration.
-        bool boosting = isDashing && Time.time < lastDashTime + dashDuration;
-        float speed = movementSpeedNormal * (boosting ? dashSpeedMultiplier : 1f);
-        Vector3 targetVelocity = movementDirection * speed;
+        Vector3 targetVelocity = movementDirection * movementSpeedNormal;
         currentVelocity = Vector3.Lerp(currentVelocity, targetVelocity, movementLerpSpeed);
-        Vector3 moveDelta = new Vector3(currentVelocity.x, 0, currentVelocity.z) * Time.fixedDeltaTime;
+        Vector3 velocity = currentVelocity;
+
+        // The dash burst rides on top of walking instead of going through the walking lerp, which
+        // used to eat most of it. It follows the body's facing, so it works from a standstill and
+        // bends with the turn, the way the lunge does.
+        if (isDashing)
+        {
+            Vector3 facing = transform.forward;
+            facing.y = 0f;
+            velocity += facing.normalized * DashBurstSpeed(Time.time - lastDashTime);
+        }
+
+        Vector3 moveDelta = new Vector3(velocity.x, 0, velocity.z) * Time.fixedDeltaTime;
 
         bool isHolding = isGrabbing && playerGrab != null;
         Luggage held = isHolding ? playerGrab.GetHeldLuggage() : null;
@@ -259,6 +268,15 @@ public class PlayerMovement : MonoBehaviour
         if (velIntoWall > 0f) currentVelocity += wallNormal * velIntoWall;
     }
 
+    // A sine bump over the clip: speed(t) = peak * sin(pi * t / T). It integrates to
+    // peak * 2T / pi, so the peak that adds exactly dashDistance is dashDistance * pi / 2T.
+    private float DashBurstSpeed(float elapsed)
+    {
+        if (elapsed < 0f || elapsed >= dashClipDuration) return 0f;
+        float peak = dashDistance * Mathf.PI / (2f * dashClipDuration);
+        return peak * Mathf.Sin(Mathf.PI * elapsed / dashClipDuration);
+    }
+
     private IEnumerator DashCoroutine()
     {
         isDashing = true;
@@ -269,10 +287,9 @@ public class PlayerMovement : MonoBehaviour
 
         // The slide clip is played by this progress, not by its own clock, so its landing pose
         // arrives exactly as the slide ends and the controller hands over to the jog from there.
-        float clipDuration = Mathf.Max(dashDuration, dashClipDuration);
-        for (float elapsed = 0f; elapsed < clipDuration; elapsed += Time.deltaTime)
+        for (float elapsed = 0f; elapsed < dashClipDuration; elapsed += Time.deltaTime)
         {
-            animator.SetFloat(AnimId.DashProgress, elapsed / clipDuration);
+            animator.SetFloat(AnimId.DashProgress, elapsed / dashClipDuration);
             yield return null;
         }
 

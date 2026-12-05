@@ -8,7 +8,7 @@ using UnityEngine;
 /// island updates the water with no bake step.
 ///
 /// The water can't read the camera depth texture for this: it writes that texture itself, which
-/// is what stops the outline pass drawing whatever lies under the sea (see StylizedWater.shader).
+/// is what stops the outline pass drawing whatever lies under the sea (see Shader/StylizedWater.hlsl).
 /// </summary>
 [ExecuteAlways]
 [RequireComponent(typeof(Renderer))]
@@ -22,7 +22,7 @@ public class WaterSeabed : MonoBehaviour
     private static readonly int ShallowsId = Shader.PropertyToID("_IslandShallows");
     private static readonly int ShallowCountId = Shader.PropertyToID("_IslandShallowCount");
 
-    // Must match MAX_ISLAND_SHALLOWS in StylizedWater.shader.
+    // Must match MAX_ISLAND_SHALLOWS in Shader/StylizedWater.hlsl.
     private const int MaxIslands = 32;
 
     // TerrainData stores heights in half of the R16 range; a stored value of 32766/65535 is

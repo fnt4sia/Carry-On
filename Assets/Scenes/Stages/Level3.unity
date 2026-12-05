@@ -1159,7 +1159,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: edab93779f2ae481ea2f5de1e1283959, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CarryOn.Core::LevelContext
-  levelConfig: {fileID: 11400000, guid: ab9967708785944ceba7fec224eb8d0d, type: 2}
+  levelConfig: {fileID: 11400000, guid: 78d6d66ff873145dab72c6a1e99ebdd2, type: 2}
 --- !u!4 &357115672
 Transform:
   m_ObjectHideFlags: 0
@@ -8208,26 +8208,6 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151105333488022588, guid: 4f0831ccedae348c394a0bb4d0270787,
-        type: 3}
-      propertyPath: palette.Array.size
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151105333488022588, guid: 4f0831ccedae348c394a0bb4d0270787,
-        type: 3}
-      propertyPath: wrappedLinesPerOrder
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151105333488022588, guid: 4f0831ccedae348c394a0bb4d0270787,
-        type: 3}
-      propertyPath: 'palette.Array.data[2]'
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7151105333488022588, guid: 4f0831ccedae348c394a0bb4d0270787,
-        type: 3}
-      propertyPath: 'palette.Array.data[3]'
-      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 7353799131095364943, guid: 4f0831ccedae348c394a0bb4d0270787,
         type: 3}

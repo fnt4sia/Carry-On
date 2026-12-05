@@ -7,10 +7,11 @@
 `Gate Point` trigger and `Gate Barrier`), `Gate Cylinder` (the round glass booth, its sliding doors
 and sign board from `Model/Environment/Individual Assets/Gate_FullAsset.fbx`, the dispatch button
 from `LuggageButton.fbx`, a `DispatchGate`) and `Gate Manifest Signage` (its order screen). `Gate.prefab`'s `palette` still lists Blue, so scenes
-using it override it. `Gate Cylinder` defaults to the live pool, Red / Green / Yellow
+using it override it. `Gate Cylinder` has no palette of its own: it asks the level's
+`LevelConfig.orderColors`
 
-**Two kinds of gate, never in one scene.** Level2 and the main menu run `Gate`: a bag scores the
-moment it enters, and a wrong one is bounced back out. The new Level1 runs `DispatchGate`: bags are
+**Two kinds of gate, never in one scene.** The main menu runs `Gate`: a bag scores the
+moment it enters, and a wrong one is bounced back out. Every stage (Level1–4) runs `DispatchGate`: bags are
 loaded into a booth and a button sends the whole flight
 ([below](#dispatch-gates-level1)).
 
@@ -141,10 +142,14 @@ lying against the glass sat outside the count, and the trapdoor left it behind (
 even when the luggage is inside the gateway it isn't detected"). `ScanBooth` recounts every
 `FixedUpdate` with an `OverlapBox`, so a bag carried back out comes off the count. Each line shows
 `InBooth/Required`. A bag no line wants (wrong colour, or wrapped when the line is plain) isn't
-counted, but it still drops with the rest. Delivered luggage is skipped, which is also how the
-`Level1Test` refills stay out of the count ([levels](../scenes/levels.md#level1test-temporary)).
+counted, but it still drops with the rest. Delivered luggage is skipped, which is also how
+refills stay out of the count ([refill stations](stations.md#refill-stations)).
 
-**Wrapped lines are opt-in.** `wrappedLinesPerOrder` (default 0, which is Level1) marks that many of
+**Order colours and wrapped lines are level rules.** `GenerateOrder` draws colours from
+`LevelConfig.orderColors` and wraps `LevelConfig.wrappedLinesPerOrder` of them; both moved off the
+gate on 3 Dec 2026, so one `Gate Cylinder` prefab serves every stage unchanged.
+
+**Wrapped lines are opt-in.** `LevelConfig.wrappedLinesPerOrder` (default 0, which is Level1) marks that many of
 an order's lines as wrapped. A wrapped bag fills only a wrapped line of its colour and a plain bag
 only a plain one, the same rule as the old `Gate`. The colours are already a random draw, so the
 first lines are the wrapped ones. A scene that turns it on needs a wrapping machine, and its order
@@ -243,9 +248,8 @@ read as black. Laid out top to bottom:
 - **One slot per colour** (250 × 392): the `UI/Gameplay/ListItem` bag sprite (200 × 260) over
   `in booth/needed` (100 pt) — white until the line is filled, then green (over is fine). A slot's
   optional `wrapped` object is shown while its line wants wrapped bags. The prefab leaves it empty,
-  because Level1 has no wrapped lines; `Level1Test` adds a `WrapBadge.png` sticker per slot as a
-  scene override. There is no blue bag sprite in `UI/Gameplay/ListItem`, so `blueBag` is empty on
-  the prefab too.
+  because Level1 has no wrapped lines; Level3 and Level4 add a `WrapBadge.png` sticker per slot and
+  `BlueLuggage_ListofItem.png` as `blueBag`, both as scene overrides.
 - **Timer row:** a bar that empties toward the left, shading green → amber → red. On a streak,
   "COMBO x1.5" sits at its right end; the row's `HorizontalLayoutGroup` gives the bar the full
   width when the combo is hidden.

@@ -20,7 +20,7 @@ appending.
 | [Lobby](scenes/lobby.md) | `MainMenu`: character lineup, join bubbles, player pins, the team panel |
 | [Stage select](scenes/stage-select.md) | `ChooseStage`: planes, landing rings, boarding, the ticket, camera, node badges, routes, star total |
 | [Stage-select map](scenes/stage-select-map.md) | `ChooseStage`: terrain, water, palette, island shallows, clouds, scene roots |
-| [Levels](scenes/levels.md) | `Level1`, `Level2`: `LevelConfig` fields, balance, authoring checklist, the level validator, archived scenes |
+| [Levels](scenes/levels.md) | `Level1`–`Level4`: `LevelConfig` fields, balance, authoring checklist, the level validator, removed old scenes |
 | [Game HUD](scenes/game-hud.md) | in every level: timer and score plaques, countdown, pause, the stage end card |
 
 ## Mechanics
@@ -82,7 +82,8 @@ Assets/
   Material/          .mat only, by area; Physics/ holds every physic material
   Texture/           loose textures our own materials use (Floor, Luggage, Machine)
   Model/             FBX files, each beside the textures/materials it imports
-  Shader/            shader graphs, .shader, .hlsl — no materials
+  Shader/            Shader Graphs only, plus the .hlsl their Custom Function nodes call — no
+                     materials, no hand-written .shader (QuickOutline's two are third-party)
   Animation/         clips and controllers, one folder per character or animated prop
   Audio/             music and SFX clips
   Font/              .ttf files and their TextMesh Pro SDF assets
@@ -90,7 +91,7 @@ Assets/
   UI/                sprites, by screen (Gameplay, MainMenu, StageEnd, StageSelect)
   Settings/          URP assets, renderers, volume profiles, global settings
   Resources/Runtime/ persistent service bootstrap prefabs
-  Scenes/{Menu,Stages,Archive}/   Archive = old-design scenes, reference only — except Level2
+  Scenes/{Menu,Stages}/
 ```
 
 Every script compiles into Unity's single default assembly, `Assembly-CSharp`. There are **no
@@ -101,24 +102,18 @@ Unity's `Editor/` folder-name rule rather than from any config file.
 
 ## Scenes
 
-Build Settings contains **four scenes**:
+Build Settings contains **six scenes**, all ticked:
 
 | Index | Scene |
 |---:|---|
 | 0 | `Menu/MainMenu` |
 | 1 | `Menu/ChooseStage` |
-| 2 | `Stages/Level1` |
-| 3 | `Archive/Level2` |
+| 2–5 | `Stages/Level1` … `Stages/Level4` |
 
-`Level1` and `Level2` are the flight-manifest redesign and point their `LevelContext` at
-`LevelConfig_Stage1` / `_Stage2`. **Level2 is live despite its folder**: its file moved into
-`Scenes/Archive/` in `0f39a36` (22 Sep 2026) and Build Settings followed it. `Tutorial`, `Level3`,
-`Level4` and `DesignScene` were built for the old rules and are genuinely archived — reference
-only, out of the build. So is `Archive/Level1`, the September pile layout that the new
-environment replaced on 18 Oct 2026. `Menu/ChooseStage` is Carstenz's 3D island map: on 30 Sep 2026 it
-replaced the old flat map and took its name, so `SceneNames.ChooseStage` didn't change
-([stage select](scenes/stage-select.md)). The old `Test` decoration-staging scene was deleted in `0f39a36`. See
-[levels](scenes/levels.md#archived-scenes).
+Each stage points its `LevelContext` at its own `LevelConfig_Stage1..4`, chained 1 → 2 → 3 → 4.
+Level2–4 are Carstenz's layouts (3 Dec 2026). The old-design scenes (pile Level1, loop Level2,
+Level3, Level4, DesignScene, Tutorial) were deleted in December 2026. `Menu/ChooseStage` is Carstenz's 3D island map ([stage select](scenes/stage-select.md)).
+See [levels](scenes/levels.md#archived-scenes).
 
 ```text
 MainMenu -> ChooseStage -> gameplay stage -> ChooseStage

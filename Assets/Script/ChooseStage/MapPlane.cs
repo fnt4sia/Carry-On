@@ -19,6 +19,9 @@ using UnityEngine.UI;
 ///
 /// The propeller spins about its hub, a marker at the propeller's centre: the propeller's own
 /// pivot isn't on its axis.
+///
+/// Dash is the character's dash, read from the plane's own Map/Dash: one sine-shaped burst of
+/// dashDistance metres along the nose.
 /// </summary>
 [DisallowMultipleComponent]
 public class MapPlane : MonoBehaviour
@@ -31,6 +34,13 @@ public class MapPlane : MonoBehaviour
     [SerializeField, Min(0f)] private float rotationSpeed = 4f;
     [Tooltip("Model child that yaws. Leave empty to turn the whole token.")]
     [SerializeField] private Transform model;
+
+    [Header("Dash")]
+    [Tooltip("Metres a dash adds on top of cruising, spent as one burst that peaks halfway.")]
+    [SerializeField, Min(0f)] private float dashDistance = 8f;
+    [Tooltip("Seconds the burst takes.")]
+    [SerializeField, Min(0.05f)] private float dashDuration = 0.45f;
+    [SerializeField, Min(0f)] private float dashCooldown = 1f;
 
     [Header("Landing")]
     [Tooltip("Height above a node's pivot the plane settles at while parked on an unlocked node. " +
@@ -72,6 +82,8 @@ public class MapPlane : MonoBehaviour
     public bool Locked { get; set; }
 
     private InputAction moveAction;
+    private InputAction dashAction;
+    private float dashStartTime = -10f;
     private Transform cameraTransform;
     private Vector3 mapCenter;
     private Vector2 mapHalfExtents = new(60f, 42f);
@@ -79,11 +91,12 @@ public class MapPlane : MonoBehaviour
     private Vector3 velocity;
     private float climbVelocity;
 
-    public void Initialize(int playerIndex, Color playerColor, InputAction move, Vector3 center, Vector2 halfExtents)
+    public void Initialize(int playerIndex, Color playerColor, InputAction move, InputAction dash, Vector3 center, Vector2 halfExtents)
     {
         PlayerIndex = playerIndex;
         PlayerColor = playerColor;
         moveAction = move;
+        dashAction = dash;
         mapCenter = center;
         mapHalfExtents = halfExtents;
         flightHeight = transform.position.y;
@@ -144,7 +157,19 @@ public class MapPlane : MonoBehaviour
         float steps = Time.deltaTime / Time.fixedDeltaTime;
         velocity = Vector3.Lerp(velocity, direction * moveSpeed, 1f - Mathf.Pow(1f - movementLerpSpeed, steps));
 
-        Vector3 next = transform.position + velocity * Time.deltaTime;
+        if (!Locked && dashAction != null && dashAction.WasPressedThisFrame()
+            && Time.time >= dashStartTime + dashCooldown)
+            dashStartTime = Time.time;
+
+        // The burst rides on top of the cruise velocity, along the nose, like the character's.
+        float dashT = (Time.time - dashStartTime) / dashDuration;
+        Vector3 nose = model.forward;
+        nose.y = 0f;
+        Vector3 burst = dashT < 1f
+            ? nose.normalized * (dashDistance * Mathf.PI / (2f * dashDuration) * Mathf.Sin(Mathf.PI * dashT))
+            : Vector3.zero;
+
+        Vector3 next = transform.position + (velocity + burst) * Time.deltaTime;
         float minX = mapCenter.x - mapHalfExtents.x, maxX = mapCenter.x + mapHalfExtents.x;
         float minZ = mapCenter.z - mapHalfExtents.y, maxZ = mapCenter.z + mapHalfExtents.y;
         // Kill the velocity into the edge so the plane slides along it instead of pressing

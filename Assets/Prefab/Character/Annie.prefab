@@ -259,8 +259,6 @@ MonoBehaviour:
   rotationSpeed: 4
   grabRotationSpeedMultiplier: 1
   movementLerpSpeed: 0.15
-  dashSpeedMultiplier: 2
-  dashDuration: 0.15
   dashClipDuration: 0.25
   dashCooldown: 1
   playerRb: {fileID: 7950293537792215194}

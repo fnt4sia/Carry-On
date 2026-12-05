@@ -36,6 +36,8 @@ MonoBehaviour:
   spawnInterval: 2.5
   maxActiveLuggage: 20
   scoreCorrectDelivery: 10
+  orderColors: 000000000200000003000000
+  wrappedLinesPerOrder: 0
   orderTime: 35
   coinsPerSecondLeft: 1
   comboMultipliers:

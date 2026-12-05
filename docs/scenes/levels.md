@@ -19,7 +19,7 @@ object-to-object wiring.
 | Content | `luggagePrefabs` (cycled in order) |
 | Spawner pacing | `spawnInterval`, `maxActiveLuggage` |
 | Scoring | `scoreCorrectDelivery` (coins per bag) |
-| Orders (dispatch gates) | `orderTime`, `coinsPerSecondLeft`, `comboMultipliers` |
+| Orders (dispatch gates) | `orderColors`, `wrappedLinesPerOrder`, `orderTime`, `coinsPerSecondLeft`, `comboMultipliers` |
 
 `levelId` is a save key — renaming one after release orphans every existing save record and needs
 an explicit migration. `OnValidate` enforces positive timings and ordered star thresholds.
@@ -27,44 +27,38 @@ an explicit migration. `OnValidate` enforces positive timings and ordered star t
 
 Each luggage prefab defines its own flight colour; `luggagePrefabs` is the colour cycle the belt
 runs (see [luggage](../mechanics/luggage.md#spawn-pacing)). Bags never expire and nothing subtracts
-points: Level2's gate bounces a bag it doesn't want, and Level1's dispatch gate fails the whole
-flight instead.
+points: a dispatch gate fails the whole flight instead. Which colours an order asks for
+(`orderColors`) and how many of its lines must be wrapped (`wrappedLinesPerOrder`) are level rules
+too, so they live here and not on the gate (moved off `DispatchGate` on 3 Dec 2026).
 
 ## Current balance
 
-| Config | Round | Stars | Spawn interval | Max active |
-|---|---:|---|---:|---:|
-| Stage 1 | 120s | 90 / 180 / 300 | 2.5s | 20 |
-| Stage 2 | 150s | 80 / 130 / 180 | 1.0s | 28 |
+All four stages are `Scenes/Stages/Level1–4`, each with its own config, chained 1 → 2 → 3 → 4, all
+ticked in Build Settings (3 Dec 2026). Level2–4 are Carstenz's layouts (`eb2954e`); every stage uses
+the booth `DispatchGate`.
 
-`LevelConfig_Tutorial`, `_Stage3`, `_Stage4` and `_Design` still exist but belong to
-[archived scenes](#archived-scenes) and are not balanced for anything.
+| Config | Round | Stars | Spawn | Max active | Belt pool | Orders ask for | Wrapped lines | Order timer |
+|---|---:|---|---:|---:|---|---|---:|---:|
+| Stage 1 | 120s | 90 / 180 / 300 | 2.5s | 20 | red, green, yellow | red, green, yellow | 0 | 35s |
+| Stage 2 | 120s | 90 / 180 / 300 | 2.5s | 20 | red, green, yellow | red, green, yellow | 0 | 35s |
+| Stage 3 | 120s | 90 / 180 / 300 | 2.5s | 20 | red, green | red, green, blue, yellow | 0 | 60s |
+| Stage 4 | 120s | 90 / 180 / 300 | 2.5s | 20 | red, green | red, green, blue, yellow | 0 | 60s |
 
-**Level2 is the old Level1 plus wrapping.** Same camera rig, and the looping belt with a sink that
-Level1 ran before it switched to a pile (see below); it adds
-`WrapperStation` prefabs with `requiresPlayerCrank` on,
-and its gate sets `wrappedLinesPerFlight` to 1 so every flight needs wrapped bags of a **named
-colour** — "1 red, wrapped", not "1 anything, wrapped". The round is longer (150s) and the star
-bar lower, because wrapping roughly halves throughput.
+Stage 2 copies Stage 1's numbers and Stages 3–4 copy the refill experiment's, because that is
+what each scene ran on before it had its own config. None of them is balanced yet.
 
-> ⚠️ **Level2's station layout is currently broken and the level is not playable as intended.**
-> The scene holds a single `WrapperStation B` at `(-26.3, 0, 54.6)`, yawed 90°, sitting north of
-> the belt loop — 42 units from the gate and outside the play corridor. The intended pair
-> flanking the corridor at `(-5.5, 0, 22.5)` and `(-5.5, 0, 41.5)` is not what got committed in
-> `2f4f9b7`. Since the gate demands a wrapped bag on every flight, one badly placed wrapper makes
-> the round a long walk. Re-place the stations before balancing anything else in this level.
-
-> **Only Level1 and Level2 exist in the redesign.** Tutorial, Level3, Level4 and DesignScene
-> were built for the old rules and moved to `Assets/Scenes/Archive/` in September 2026 — see
-> [Archived scenes](#archived-scenes).
+> ⚠️ **Level3 and Level4 can't fill blue or yellow orders yet.** Those colours only come out of a
+> paint [refill station](../mechanics/stations.md#refill-stations), and neither scene has one. Place
+> a `RefillPaintStation` + `RefillCratePaintBlue/Yellow`, or cut `orderColors` to red/green.
+> Wrapped orders were turned off on 4 Dec 2026 (`wrappedLinesPerOrder` 0) at Fitra's ask; to bring
+> them back, place a `RefillWrapStation` + `RefillCrateWrap` first.
 
 **Level1's belt runs red / green / yellow, topped up scarcest-first.** `luggagePrefabs` lists the
-three colour variants, and the gate's `palette` lists the same three. Those two must match: a
-palette colour the pool never spawns makes a flight unfillable. Blue exists as an asset but is
-used by nothing.
+three colour variants, and `orderColors` lists the same three. Every order colour must come out of
+the pool or a paint machine in the scene, or a flight that asks for it can never be filled.
 
 **The old Level1 was a pile, not a loop** (September 2026, following a layout sketch from Fitra).
-That layout is now `Scenes/Archive/Level1.unity`, out of the build. West to east:
+That layout was `Scenes/Archive/Level1.unity`, deleted in December 2026 (git history has it). West to east:
 
 | Piece | Where | Notes |
 |---|---|---|
@@ -151,14 +145,12 @@ never enough.
 |---|---|---:|---|
 | `LevelConfig_Stage1` | `Level1` | 2 | Red, Green, Yellow |
 | `LevelConfig_Stage2` | `Level2` | 3 | Red, Green, Yellow |
+| `LevelConfig_Stage3` | `Level3` | 4 | Red, Green |
+| `LevelConfig_Stage4` | `Level4` | 5 | Red, Green |
 
-Build Settings lists `MainMenu`, `ChooseStage`, `Stages/Level1`, `Archive/Level2` — nothing else.
-**Level2 is unticked since 10 Nov 2026**, for the one-level demo build: its station layout is
-broken (above), and finishing Level1 used to unlock it. Tick it again to bring Stage 2 back; no
-other change is needed. *Validate All Build Scenes* skips an unticked scene.
-Level2's file is `Assets/Scenes/Archive/Level2.unity`; it is live all the same.
-`Archive/Level1.unity` (the old pile) is also named `Level1`, and `SceneLoader` loads by name, so
-it must stay out of the build.
+Build Settings lists `Menu/MainMenu`, `Menu/ChooseStage` and `Stages/Level1`–`Level4`, all ticked
+(3 Dec 2026). `SceneLoader` loads by name, so no two scenes in the build may share a file name.
+*Validate All Build Scenes* skips an unticked scene.
 
 **Build Settings decides which stages a build contains.** Stage select routes Node 1–4 at
 `LevelConfig_Stage1..4`. A node whose scene isn't ticked reads as locked whatever the save says:
@@ -202,19 +194,15 @@ map — plus one line in Build Settings. Do them in this order:
 6. **Check it.** Run **Carry On ▸ Validate Open Scene** in the new scene, then play it from
    `MainMenu` → stage select, so the save, unlock, ticket and route are exercised too.
 
-The map already has islands for Stages 3 and 4 pointing at the archived `LevelConfig_Stage3/4`
-(`levelId` `stage-3` / `stage-4`). To make a real Stage 3, reuse `LevelConfig_Stage3`: set its
-`sceneName` to the new scene, add that scene to Build Settings, and set Stage 2's `nextLevel` to
-it — no new island needed.
-
 ### While authoring
 
 Never place a per-level `AudioManager`, `PlayerSystem`, `SceneLoader`, or `ProgressionService` —
 persistent services bootstrap themselves before any scene loads.
 
-**Content matching:** every colour in a gate's `palette` must be in the config's luggage pool, or
-a flight that asks for it can never be filled. A gate with `wrappedLinesPerFlight` above 0 needs a
-`Wrapper` in the scene. **The validator checks neither yet** — check both by hand.
+**Content matching:** every colour in `orderColors` must be in the luggage pool or come from a
+paint `RefillStation` in the scene, or a flight that asks for it can never be filled.
+`wrappedLinesPerOrder` above 0 needs a wrap machine (`WrapperStation` or a wrap `RefillStation`).
+**The validator checks neither yet** — check both by hand.
 
 **Overrides:** keep scene overrides for transform, gate number, intentional turn direction, spawn
 points, and connected interactables. Apply single intended properties from Unity's Overrides
@@ -302,8 +290,9 @@ may be widened along its own X); the
 seam from a deliberately separate run — the archived `DesignScene`'s "Service Spur" was the known
 example.
 
-**Known findings:** none. After the September 2026 cleanup, Validate All Build Scenes reports no
-problems for `Level1` and `Level2`. Archived scenes are not validated.
+**Known findings (3 Dec 2026):** Validate All Build Scenes reports 14 belt-stripe errors on
+Carstenz's rotated feed belts (the belt materials only scroll along world axes) and one
+deck-height warning in Level4; no config, pool or gate problems.
 
 Add a check whenever you catch yourself saying "I forgot to…". Rule of thumb: if the mistake can
 be described numerically or as a missing reference, it belongs here. If it needs eyes — does the
@@ -311,8 +300,11 @@ route feel good, is the camera framing nice — it stays manual QA.
 
 ## Testing with DebugAutoJoin
 
-`Level1` and `Level2` carry `DebugAutoJoin`. On Play (execution order `-200`, editor-only) it asks
-the persistent `PlayerSystem` to join two real `PlayerInputManager` players:
+All four stages (`Level1`–`Level4`) carry `DebugAutoJoin`. On Play pressed straight in a level
+(execution order `-200`, editor-only) it asks the persistent `PlayerSystem` to join two real
+`PlayerInputManager` players. **It only does this when nobody has joined yet**: players who came
+through the lobby are the roster, and it never adds to them. Until 4 Dec 2026 it topped any count
+below two up to two, so a solo run arrived in the level with an extra KeyboardRight player.
 
 | Player | Scheme | Move | Dash | Grab | Use station |
 |---|---|---|---|---|---|
@@ -336,64 +328,7 @@ reproduce the shipped setup.
 
 ## Archived scenes
 
-`Assets/Scenes/Archive/` holds `Tutorial`, `Level3`, `Level4` and `DesignScene`, moved there in
-September 2026. They are **reference only** — out of Build Settings, not validated, not
-maintained. (`Level2` sits in the same folder but is live and in the build; none of this applies
-to it. `Level1` there is the September pile layout, archived on 18 Oct 2026 when the new
-environment took the build slot; it plays under the current rules.) Their configs (`LevelConfig_Tutorial`, `_Stage3`, `_Stage4`, `_Design`) are kept so
-the scenes still open wired.
-
-They were built for the old rules — bag lifetimes, waves, Sticky/Fragile luggage, washers,
-pressure-plate doors, numbered gates — and no longer play correctly:
-
-- Every bag in them counts as Red, while their gates ask for Red, Blue, Green and Yellow, so most
-  flights can never be filled.
-- Their Sticky and Fragile bags behave as plain bags; the behaviour code is gone.
-- Their `WashingStation`s are inert: the prefab keeps its model and animator but has no machine
-  component.
-
-Mine them for layout, belt routing and decoration; don't expect them to run. `TutorialRoom.cs`
-(rooms that open their doors once their bags are cleared) is used only by the archived Tutorial
-and is kept for the rebuild. The last commit of the old design is `bc233e5`.
-
-## Level1Test (temporary)
-
-A design experiment (10 Nov 2026): **machines that must be stocked before they work**. All of it is
-in `Assets/_TempStationTest/`, to be deleted as one folder. Not in Build Settings; open and press
-Play (`DebugAutoJoin` joins two keyboard players). It is a copy of Level1 with:
-
-- `LevelConfig_Level1Test`: the belt spawns **red and green only**, order timer 60 s.
-- The gate asks for all four colours, with `wrappedLinesPerOrder` 1. Blue and yellow only exist
-  by painting, so an order like "2 blue, wrapped" needs both machines.
-- `Refill Test (Temp)` (scale 1, not under a 0.6 root) holds the sketch's layout. The Coloring Station
-  (yaw 0) opens toward the camera, between the box pile and the far seats. The Wrap Station (yaw 180)
-  opens away from the camera, set into the bottom edge. Its 3 m standing area ends where the
-  pile's furthest bag reached (x −57.4). Wrap Crate top right, Paint Crates by the gate, bottom.
-- The bottom planter row `Pot4.003` slid 5.1 m along +Z so it starts past the wrap machine.
-  `Chairs05`, `StandingBarrier03.004` and `Trolley03` are switched off, and the spawn points sit
-  between the island and the gate. Checked 10 Nov with oriented overlap boxes (nothing touches) and
-  a player-sized walk grid: every opening, crate, the pile and the booth are reachable, and both
-  routes round the island are 5–8 m wide.
-
-How it plays:
-
-| Piece | Script | Behaviour |
-|---|---|---|
-| Crate | `RefillCrate` | one refill sits on the lid, kinematic; grabbing takes it and the next appears 0.5 s later; at most 3 out per crate |
-| Refill (roll / can) | `RefillItem` | a `Luggage` flagged `IsDelivered`, so it is grabbed, carried, thrown and loaded like a bag, but a gate never counts it |
-| Machine | `RefillStation` | a `MachineStation`. It starts empty (`NEEDS WRAP` / `NEEDS PAINT`). Load a refill and hold Grab to stock it (the same crank as a bag), then each bag is loaded and held as usual for `usesPerRefill` (3) bags. A refill tops it back to full; a can of another colour swaps the paint |
-| Painted bag | `PaintedLuggage` | added on first paint; puts the bag's own colour and material back when the pool takes it, because pools are keyed by source prefab |
-
-The two machines are one script with `kind` = Wrap or Paint. The prefabs are copies of
-`WrapperStation` with `Wrapper` swapped for `RefillStation`. They run at **0.8, the smallest scale a
-bag fits through**: a bag stands 3.2 m on a lane floor at 1.442·s under a roof at 5.6·s (0.13 m to
-spare). Anchors are re-set so the bag sits on the lane floor (y = 1.442 + 0.979 / s = 2.666), with
-intake and release at x −6.1, inside the arch. The stock label (y 7.7) and crank bar (y 11.4) sit
-over the arch, not the opening; both copy the camera's tilt, so the bar must clear the label by
-~2.8 m. The floating `TV` is switched off.
-
-Verified in Play with a virtual pad: stock, wrap, paint, gate counts "blue, wrapped" and ignores a
-paint can, and a dropped bag returns to its pool unpainted. **Finishing a round writes a
-`level1-test` entry into the active save slot.** The only changes outside the folder are the
-opt-in, default-off `DispatchGate.wrappedLinesPerOrder` and `FlightOrderScreen`'s `wrapped` badge
-([delivery](../mechanics/delivery-and-scoring.md#dispatch-gates-level1)).
+None any more. `Scenes/Archive/` was emptied and removed in December 2026: the old `Level1`
+(September pile), `Level2` (belt loop + wrapping), `Level3`, `Level4`, `DesignScene` and `Tutorial`
+are gone, along with `LevelConfig_Tutorial`, `LevelConfig_Design` and `TutorialRoom.cs`. Git
+history has them (the last commit of the old design is `bc233e5`) if a layout is worth mining.

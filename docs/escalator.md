@@ -8,7 +8,7 @@ The twin escalator's steps run in a loop. Each step climbs (or descends) the inc
 the landing, slides under the landing plate and comes back at the other end. All of it happens in the
 vertex shader: no script, no per-frame CPU cost, and shadows follow the steps. The prefab owns it, so
 every copy animates — 5 in MainMenu, 1 in Level1 (one twin over `level1.fbx`'s two static lanes,
-since 19 Oct 2026), 8 in Level2, 2 in the archived Level1.
+since 19 Oct 2026); the old Level2's 8 went with it in December 2026 — check Carstenz's Level2–4 before counting.
 
 ## How the prefab is built
 

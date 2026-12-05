@@ -54,6 +54,13 @@ public class LevelConfig : ScriptableObject
     public int scoreCorrectDelivery = 10;
 
     [Header("Orders (dispatch gates)")]
+    [Tooltip("Colours an order may ask for. Each must come out of the luggage pool or a paint " +
+             "RefillStation in the scene, or an order that asks for it can never be filled.")]
+    public List<LuggageColor> orderColors = new() { LuggageColor.Red, LuggageColor.Green, LuggageColor.Yellow };
+    [Tooltip("How many of an order's colours must arrive wrapped. Needs a wrap machine in the scene. " +
+             "0 = never.")]
+    public int wrappedLinesPerOrder;
+
     [Tooltip("Seconds a dispatch gate gives each order before the flight leaves without its bags.")]
     public float orderTime = 20f;
     [Tooltip("Coins for every whole second still on the order's timer when the flight is dispatched.")]
@@ -83,6 +90,7 @@ public class LevelConfig : ScriptableObject
         orderTime = Mathf.Max(1f, orderTime);
         spawnInterval = Mathf.Max(0.05f, spawnInterval);
         maxActiveLuggage = Mathf.Max(1, maxActiveLuggage);
+        wrappedLinesPerOrder = Mathf.Max(0, wrappedLinesPerOrder);
 
         star1Score = Mathf.Max(0, star1Score);
         star2Score = Mathf.Max(star1Score, star2Score);

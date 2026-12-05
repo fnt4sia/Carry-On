@@ -191,7 +191,7 @@ Movement is camera-relative and position-driven. `Update` reads the `Move` and `
 the travel direction.
 
 `PlayerMovement` owns normal speed, rotation speed, carry rotation multiplier, smoothing, dash
-multiplier, dash duration, and cooldown as serialized fields on the character prefab.
+distance, dash clip duration, and cooldown as serialized fields on the character prefab.
 
 **Wall-slide sweep.** Transform motion has no continuous collision sweep, so both the player
 rigidbody and any carried luggage body run `SweepTest` along the proposed delta. Static,
@@ -224,9 +224,14 @@ across the hall. `DropOutsideShove` now runs first in every `FixedUpdate`: it ze
 horizontal velocity and caps the upward speed at 1 m/s. Falling is untouched, and physics can
 still lift the body one step at a time, so ramps and low platforms still work.
 
-**Dash** multiplies normal speed for `dashDuration` and stays steerable; the slide clip runs a little
-longer (`dashClipDuration`, see [animator](animator.md#the-dash-clip)). Duration and cooldown use scaled gameplay
-time, so pause freezes them.
+**Dash** is one burst of `dashDistance` (3 m) on top of walking, spent over the slide clip
+(`dashClipDuration`, 0.25 s) as a sine bump: it rises through the dip, peaks at the lunge and is gone
+as the clip lands ([animator](animator.md#the-dash-clip)). The burst is added to the walking
+velocity, not fed through its 0.15 lerp — until 3 Dec 2026 it was a 2× speed *target* for 0.15 s,
+which the lerp never reached, so the dash added ~1 m and felt like nothing. It goes along the body's
+**facing**, so it works from a standstill and bends with the turn. Measured in Play: 2.94 m from a
+standstill, and a carried bag stays on the joint (offset moved 2 cm). The wall sweep clamps it like
+walking. Duration and cooldown use scaled gameplay time, so pause freezes them.
 
 **Bubble VFX** uses a per-player object pool. Each bubble moves, shrinks, and fades through a
 `MaterialPropertyBlock`, then returns to the pool — no material is cloned, nothing is destroyed

@@ -66,8 +66,10 @@ back to 1 when it leaves; `Empty → Throw Start` is instant so the stale pose n
 ## The dash clip
 **The dash clip is played by `PlayerMovement`, not by its own clock.** The `Dash` state's *Motion
 Time* is `dashProgress`, which `DashCoroutine` runs from 0 to 1 over `dashClipDuration` (0.25 s).
-The speed boost lasts only `dashDuration` (0.15 s); the clip runs on through the slowdown after it
-(at 0.15 s it played at 1.8× and looked twitchy). `isDashing` spans the whole clip. The dash take
+The movement burst runs over the same 0.25 s as a sine bump, so its peak lands mid-lunge and the
+body has stopped surging as the landing pose arrives ([player](player.md#movement-and-dash)). Don't
+shorten the clip to make the dash snappier: at 0.15 s it played at 1.8× and looked twitchy; raise
+`dashDistance` instead. `isDashing` spans the whole clip. The dash take
 is trimmed to **frames 2–10** on every character's animation FBX: the dip, the lunge (peak at
 frame 7) and the landing. Frames 13–25 were a dead standing pose that stood the character upright
 between the lunge and the jog. Frame 10 matches jog frame 0 (left foot leading by 1.58 vs 1.56,

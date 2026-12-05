@@ -55,6 +55,7 @@ it. When adding audio: file into the folder below, add a row, then a constant or
 | Row | Played by | Heard in |
 |---|---|---|
 | Menu Music | `AudioManager` when the lobby loads, once the transition's clouds have parted | lobby only |
+| Stage Select Music | `AudioManager` when ChooseStage loads, the same way | stage select |
 | Gameplay Music | `GameManager` after the countdown | levels |
 | Button Select | `MainMenuManager`, `GameHUD` button handlers | menu, pause, end card |
 | Player Join | `PlayerSystem.JoinPlayer`, the single join entry point | lobby |
@@ -71,14 +72,14 @@ it. When adding audio: file into the folder below, add a row, then a constant or
 
 ## Music
 
-**Only the lobby has music.** Stage select is ambience only (sea wind, the planes' idle), and a
-level's music waits for its countdown. `GameManager` starts gameplay music after the countdown and
+**The lobby and stage select start their own music** (stage select since 4 Dec 2026:
+`stage select.mp3`, over the sea wind and the planes' idle); a level's music waits for its countdown. `GameManager` starts gameplay music after the countdown and
 fades it back out over 1.25 s in `EndRound`, so the result card plays over the Time's Up sting
 instead of the gameplay loop.
 
 **A scene change fades the music away, it never cuts or carries over.** The moment a transition
 starts, `SceneLoader` fades the music out over `musicFadeOut` (1.5 s: the clouds cover in 0.85 s,
-the plane is in by 1.5 s). The lobby's music then waits for `SceneLoader.IsLoading` to clear —
+the plane is in by 1.5 s). Scene music then waits for `SceneLoader.IsLoading` to clear —
 the clouds fully parted — before fading in over 1 s; with no transition (the first scene, or Play
 pressed in a scene) it starts at once. Fades use unscaled time, so pause and the result screen
 don't freeze them — which is the whole reason the round-end fade works at all, since `EndRound`
@@ -88,7 +89,8 @@ sets `timeScale` to 0 on the same frame.
 sample jumps 0.30 back to the first (normal sample-to-sample movement is 0.02), so a plain loop
 pops every 5:53. `menuMusicSeamFade` (2 s) dips the volume before the loop point and brings it
 back in 0.5 s. `unmastered looping.wav` (gameplay) is a real seamless loop and plays plainly; the
-mastered theme wasn't used for gameplay because it isn't. Set the seam fade to 0 if a loop-ready
+mastered theme wasn't used for gameplay because it isn't. `stage select.mp3` starts and ends on silence, so it
+loops plainly (no seam fade). Set the seam fade to 0 if a loop-ready
 menu track arrives.
 
 **Music streams from disk** (load type Streaming on every `Music/` clip). The menu track is 5:53 of

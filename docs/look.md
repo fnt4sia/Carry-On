@@ -8,7 +8,7 @@ Every scene uses `Settings/PostProcessing Profile`. Since Carstenz's 15 Oct 2026
 commit that is colour adjustments (exposure 0.24, contrast −20, saturation −19, filter), lift/gamma/gain
 and colour curves. Tonemapping, vignette and bloom are **off**. The tone curve itself is
 an AgX look-up table applied by the `AGX` `FullScreenPassRendererFeature` on `URP-HighFidelity-Renderer`
-(`Shader/FullScreen LUT.shadergraph`, `AGX LUT Template.mat`, LUT `AgX - Hue`) after post-processing.
+(the `com.meenphie.commons.profiles` package's `FullScreen LUT` graph, `Material/Effects/AGX LUT Template.mat`, LUT `AgX - Hue`) after post-processing.
 The filter was blue `#E6EFFF` until the 8 Oct commit turned it pink; text colours measured before
 these regrades (the menu banner's) are stale.
 

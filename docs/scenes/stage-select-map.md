@@ -1,7 +1,7 @@
 # Stage-select map
 
 **Scene:** `Assets/Scenes/Menu/ChooseStage.unity` · **Scripts:** `ChooseStage/{WaterSeabed, IslandShallows,
-CloudShadowDrift}.cs` · **Shader:** `Shader/StylizedWater.shader`
+CloudShadowDrift}.cs` · **Shader:** `Shader/StylizedWater.shadergraph` (+ `StylizedWater.hlsl`)
 
 The map's art and environment: terrain, water, palette, clouds and the scene's roots. How the map
 plays is in [stage select](stage-select.md).
@@ -9,7 +9,7 @@ plays is in [stage select](stage-select.md).
 | Piece | What it is |
 |---|---|
 | `Terrain` | Unity Terrain, `Terrain/ChooseStage TerrainData.asset` — Carstenz's terrain from 8 Oct 2026 (400 m square with a 600 m height range, heightmap 513, at `(−203.5, −14.3, −286.2)`): a mountainous coastline around the bay. Its flat base at y −14.3 is the sea floor. The airport and lighthouse islands have **no** shelves in it — they carry their own (`IslandShallows`, below). It replaced the 30 Sep terrain (400 × 40 × 400, heightmap 1025, sea floor −5.8, terraced in 2.4 m steps), which was deleted on 9 Oct 2026 when Fitra kept Carstenz's map. Sculpt it by hand with Unity's terrain tools — the water follows live — and commit the terrain first, so a bad stroke can be undone from git |
-| `Water` | `Material/World/Water.mat` on `Shader/StylizedWater.shader`, a 600 m plane (scale 60, widened from 400 m on 8–9 Oct). `WaterSeabed` feeds it the terrain's live heightmap and every island's shelf each frame, so shallows, foam and shore waves follow any sculpting or moved island with no bake |
+| `Water` | `Material/World/Water.mat` on `Shader/StylizedWater.shadergraph`, a 600 m plane (scale 60, widened from 400 m on 8–9 Oct). `WaterSeabed` feeds it the terrain's live heightmap and every island's shelf each frame, so shallows, foam and shore waves follow any sculpting or moved island with no bake |
 | `Clouds` | the cloud prefabs as **shadow-only** casters 45–55 m up, moved and wrapped by `CloudShadowDrift`; the sun is at `(50, 330)`, so shadows fall up and to the left on screen |
 | `Global Volume` | the same `Settings/PostProcessing Profile` as MainMenu and the levels |
 
@@ -63,9 +63,14 @@ stage progress now lives on the landing rings. Don't rebuild it.
 
 The water is written to avoid the outline pass's ghosting: that pass draws edges from the depth
 and normals textures, so anything under a surface that doesn't write them (the old water) had its
-silhouette traced across the sea. `StylizedWater` sits at `Geometry+450` — inside the opaque range
-the depth-normals prepass renders — with its own `DepthOnly` / `DepthNormals` passes writing one
-flat up-normal, while its colour pass still alpha-blends so the shallows show the sand below. Since
+silhouette traced across the sea. `StylizedWater` is a transparent Unlit Shader Graph with depth
+write **forced on**, and `Water.mat` overrides its queue to **2450** (`_QueueControl` = user
+override) — inside the opaque range the depth-normals prepass renders. Its generated `DepthOnly` /
+`DepthNormalsOnly` passes write the plane's flat up-normal, while its colour pass still alpha-blends
+so the shallows show the sand below. Main-light shadows come from three fragment-only global
+keywords on its blackboard (`_MAIN_LIGHT_SHADOWS`, `_CASCADE`, `_SHADOWS_SOFT`) — an Unlit graph
+has none of its own. The script-fed inputs (heightmap, island array) are globals in
+`StylizedWater.hlsl`, since a graph can't declare an array (ported from `.shader` on 3 Dec 2026). Since
 the depth texture then holds the water itself, depth-based colour comes from the terrain heightmap
 instead.
 
@@ -106,9 +111,8 @@ prefabs or models.
 `plane1` used to bring its `Camera` into the map: a full-screen Base camera at depth 0 that drew
 after the Main Camera (−1) and covered it with a fixed view of the sea. Both models now import with
 **Cameras and Lights unticked** (1 Oct 2026). If the map ever shows a still view that ignores the
-planes, list `Camera.allCameras` in Play mode. Carstenz's hand-made
-`Shader/Water.shadergraph` is no longer used. `Prefab/StageSelect/vfx_Tornado_01` isn't placed
+planes, list `Camera.allCameras` in Play mode. `Prefab/StageSelect/vfx_Tornado_01` isn't placed
 anywhere, and its particle material was never committed, so it renders magenta.
 
-> Nodes 3 and 4 still point at the archived `LevelConfig_Stage3/4` and stay locked. See
-> [levels](levels.md#config--scene-mapping).
+> Nodes 1–4 point at `LevelConfig_Stage1..4`, all in the build since 3 Dec 2026; later nodes unlock
+> as the chain is finished. See [levels](levels.md#config--scene-mapping).

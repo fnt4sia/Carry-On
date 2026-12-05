@@ -45,6 +45,7 @@ public class AudioManager : SingletonBehaviour<AudioManager>
     [Header("Scene Music")]
     [SerializeField] private string menuMusicClipName = "Menu Music";
     [SerializeField] private string gameplayMusicClipName = "Gameplay Music";
+    [SerializeField] private string stageSelectMusicClipName = "Stage Select Music";
     [Tooltip("The menu track isn't cut to loop: its last sample jumps back to a loud first one and " +
              "pops. The volume dips over this many seconds before the loop point and comes back in " +
              "a quarter of that. 0 plays a plain loop, for a track made to loop.")]
@@ -324,30 +325,32 @@ public class AudioManager : SingletonBehaviour<AudioManager>
         ConfigureSceneAudio(scene);
     }
 
-    // Only the lobby has music of its own: stage select is ambience only, and a level's music waits
-    // for its countdown (GameManager). A transition has already faded the old music out
-    // (SceneLoader), so this only ever starts the lobby's.
+    // The lobby and stage select start their own music; a level's music waits for its countdown
+    // (GameManager). A transition has already faded the old music out (SceneLoader), so this only
+    // ever starts the new scene's.
     private void ConfigureSceneAudio(Scene scene)
     {
         if (sceneMusicRoutine != null)
             StopCoroutine(sceneMusicRoutine);
 
         if (scene.name == SceneNames.MainMenu)
-            sceneMusicRoutine = StartCoroutine(PlayMenuMusicAfterTransition());
+            sceneMusicRoutine = StartCoroutine(PlayMusicAfterTransition(menuMusicClipName, menuMusicSeamFade));
+        else if (scene.name == SceneNames.ChooseStage)
+            sceneMusicRoutine = StartCoroutine(PlayMusicAfterTransition(stageSelectMusicClipName, 0f));
         else
             StopMusic(musicFadeTime);
     }
 
-    // The lobby's music waits until the transition's clouds have parted instead of starting
-    // behind them. With no transition running (the first scene, or Play pressed in a scene) it
-    // starts at once.
-    private IEnumerator PlayMenuMusicAfterTransition()
+    // Scene music waits until the transition's clouds have parted instead of starting behind
+    // them. With no transition running (the first scene, or Play pressed in a scene) it starts
+    // at once.
+    private IEnumerator PlayMusicAfterTransition(string clipName, float seamFade)
     {
         while (SceneLoader.Instance != null && SceneLoader.Instance.IsLoading)
             yield return null;
 
         sceneMusicRoutine = null;
-        PlayMenuMusic();
+        PlayMusic(clipName, seamFade);
     }
 
     public void PlayMenuMusic() => PlayMusic(menuMusicClipName, menuMusicSeamFade);

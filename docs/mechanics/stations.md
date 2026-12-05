@@ -21,7 +21,7 @@ Every station shares one explicit `Idle -> Processing -> Ready -> Idle` lifecycl
 | `Wrapper` | any bag not already wrapped | `MarkWrapped` — wraps in place, the bag keeps its colour |
 
 A level needs a wrapper when any of its gates asks for wrapped lines
-(`Gate.wrappedLinesPerFlight` > 0). Nothing checks this yet — see
+(`Gate.wrappedLinesPerFlight` or `LevelConfig.wrappedLinesPerOrder` > 0). Nothing checks this yet — see
 [levels](../scenes/levels.md#adding-a-stage).
 
 **`WashingStation.prefab` has no machine component.** Its `WashingMachine` script existed only to
@@ -150,8 +150,38 @@ behind the curtain (x −4.86) and inside the back of the arch (x −7.34).
 > the lane floor. Its `TV` mesh floats above and beside the arch. Measured on the shell, a bag is
 > 0.99 m along the lane and 1.74 m across it (anchors are `rotY 90`), the lane inside the arch is
 > 3.06 wide, and the roof underside is at 5.6. So 0.77 is the smallest scale a 3.2 m bag still
-> passes under. The `Level1Test` copies re-derive the anchors for 0.8
-> ([levels](../scenes/levels.md#level1test-temporary)).
+> passes under. The refill machines re-derive the anchors for 0.8
+> ([refill stations](#refill-stations)).
+
+## Refill stations
+
+Machines that must be **stocked before they work**, Overcooked-style (a 10 Nov 2026 experiment,
+made part of the game on 3 Dec 2026). A level has them if they are placed in its scene; nothing else
+switches them on. Everything is in `Script/Game/Stations/` and `Prefab/Station/`.
+
+| Piece | Script | Prefabs | Behaviour |
+|---|---|---|---|
+| Machine | `RefillStation` | `RefillWrapStation`, `RefillPaintStation` (variant) | a `MachineStation`, `kind` Wrap or Paint. Starts empty (`NEEDS WRAP` / `NEEDS PAINT`). Load a refill and hold Grab to stock it (the same crank as a bag), then it handles `usesPerRefill` (3) bags, each loaded and cranked as usual. A refill tops it back up; a can of another colour swaps the paint |
+| Crate | `RefillCrate` | `RefillCrateWrap`, `RefillCratePaintBlue/Yellow` | one refill sits on the lid, kinematic; grabbing takes it and the next appears 0.5 s later; at most 3 out per crate. Refills aren't parented to the crate, so a crate under a 0.6 root still hands out full-size ones |
+| Refill | `RefillItem` | `WrapRoll`, `PaintCanBlue`, `PaintCanYellow` | a `Luggage` flagged `IsDelivered`, so it is grabbed, carried, thrown and loaded like a bag, but a gate never counts it |
+| Painted bag | `PaintedLuggage` | — | added on first paint; puts the bag's own colour and material back when the pool takes it, because pools are keyed by source prefab |
+| Label | `FaceCamera` | — | turns the machine's and crate's world-space label to the camera's angle |
+
+Paint is for colours the belt never spawns: a level whose pool is red + green and whose
+`orderColors` add blue and yellow needs a paint machine, and an order like "2 blue, wrapped" needs
+both machines. The paint machine's `paints` table maps each colour to the bag material its
+`Luggage <Colour>` variant wears.
+
+The machines are `WrapperStation` copies with `Wrapper` swapped for `RefillStation`, at **scale 0.8,
+the smallest a bag fits through** (a 3.2 m bag on a lane floor at 1.442·s under a roof at 5.6·s).
+Anchors sit the bag on the lane floor (y = 1.442 + 0.979 / s = 2.666), intake and release at
+x −6.1 inside the arch. The stock label (y 7.7) and crank bar (y 11.4) both copy the camera's tilt,
+so the bar must clear the label by ~2.8 m. Their shell is the `WrapperStation` art, which still
+renders pink on the AIRPORT atlas (against [look](../look.md)). Place them at scale 1 and **not
+under Level1's 0.6 roots**, or the bag no longer fits.
+
+Verified in Play on 10 Nov with a virtual pad: stock, wrap, paint, a gate counts "blue, wrapped"
+and ignores a paint can, and a dropped bag returns to its pool unpainted.
 
 ## Manual crank (the redesign's machine mechanic)
 
