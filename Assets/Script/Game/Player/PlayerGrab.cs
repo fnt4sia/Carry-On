@@ -830,10 +830,12 @@ public class PlayerGrab : MonoBehaviour
         return grabAnchor.position;
     }
 
+    // Played once, not looped: the clip rises for as long as a full charge takes and then ends, so
+    // looping it sounded like the charge starting over.
     private void StartThrowBuildUpAudio()
     {
         StopThrowBuildUpAudio();
-        throwBuildUpAudioSource = AudioManager.Instance?.PlayLoopingSFX(Sfx.PlayerThrowBuildup);
+        throwBuildUpAudioSource = AudioManager.Instance?.PlayDedicatedSFX(Sfx.PlayerThrowBuildup);
     }
 
     private void StopThrowBuildUpAudio()

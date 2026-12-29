@@ -43,6 +43,7 @@ GameObject:
   - component: {fileID: 1832443440045697354}
   - component: {fileID: 8791510884869934308}
   - component: {fileID: 5657707443912806571}
+  - component: {fileID: 8429475007987386226}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -119,6 +120,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraIntro
   extraFieldOfView: 7.5
   zoomTime: 3
+--- !u!114 &8429475007987386226
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2045707623928017399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f22ff6078372437ba6bd3cecff3278d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LoopingSound
+  sound: Conveyor Ambience
+  fade: 1
 --- !u!1 &2211627627128348878
 GameObject:
   m_ObjectHideFlags: 0

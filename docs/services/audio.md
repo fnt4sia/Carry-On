@@ -33,6 +33,15 @@ the throw release (+20 dB), the button click (+10 dB) and the three glass hits (
 these replaces the boost, so ask the sound designer for the louder level or measure it again. The same day
 Start went to 0.4 and the throw charge to 0.6.
 
+**In a level, interaction sounds and ambience lead and the music sits under them** (Fitra, 29 Dec 2026,
+after Overcooked). So Gameplay Music is at 0.2 and the belts hum quietly underneath (Conveyor
+Ambience, 0.3, measured about 2 dB below the music). The menu and stage-select music kept their levels.
+
+**The throw charge plays once per charge** (29 Dec 2026; it used to loop and seemed to restart). The clip
+rises for 1.35 s, which is exactly a full charge (`throwMinHoldTime` 0.15 → `throwMaxHoldTime` 1.5), then
+holds and fades by 1.75 s. So the rise ending means full power, and holding longer is silent. Change the
+hold times and the clip no longer lines up.
+
 **A hit counts as glass by name:** `Luggage` plays the window sounds when the collider's or its body's
 name contains "window" or "glass". The gate booth's panes are called `Glass Wall n` for that.
 
@@ -71,7 +80,8 @@ it. When adding audio: file into the folder below, add a row, then a constant or
 | Start, Time's Up, Score | `GameManager` | levels |
 | Player Dash, Throw buildup/throwonly | `PlayerMovement`, `PlayerGrab` | levels |
 | ground/window Luggage Collision 1–3 | `Luggage` | levels, menu belt |
-| Conveyor Hum | `LoopingSound` on MainMenu's `FullsetConveyor` (trial: menu only) | menu |
+| Conveyor Hum | `LoopingSound` on MainMenu's `FullsetConveyor` | menu |
+| Conveyor Ambience | `LoopingSound` on `GameManager.prefab`, so one per level however many belts it has | levels, Prototype |
 | Announcement Bell → Announcement → Announcement Bell End | `MenuAnnouncements` (`Menu Announcements` object) | menu |
 | Plane Flyby | AmbientTraffic's Planes group | menu |
 | Map Plane Idle | `LoopingSound` on `Map Plane.prefab`, one per player's plane | stage select |
@@ -107,7 +117,8 @@ menu track arrives.
 
 - **`LoopingSound`** plays one row as a loop while its object is enabled, fading in and out
   (`fade`, 0.5 s; the sea uses 1 s) so a scene change never cuts it dead. It goes on the object that
-  makes the sound, so each fullset or plane has exactly one.
+  makes the sound, so each fullset or plane has exactly one. A level's belt hum is the exception: it is
+  background, not one belt, so it sits on the `GameManager` prefab.
 - **`MenuAnnouncements`** waits 15–20 s, plays the chime, starts the voice 2.8 s in (when the chime's
   tone is done), and the closing chime when the voice ends — pitch included, since pitch changes its
   length. Leaving the menu mid-announcement fades it out.
@@ -131,13 +142,18 @@ most clips play in more than one scene (`wrong` plays in all three).
 | `SFX/Player/` | Player Dash, Throw buildup, Throw throwonly, old: Gameplay Step 1–5 (footsteps were removed on 28 Dec 2026: Fitra found they sound weird) |
 | `SFX/Luggage/` | ground/window Luggage Collision 1–3 |
 | `SFX/World/` | Conveyor, Plane idle — loops that belong to an object |
-| `SFX/Ambience/` | Bell Announcement Ring (+ end), Announcement low noise, Plane passing by long reverb delay, Sea Wind super LONG; Announcement*, Plane passing by long/medium/short*, Sea Wind* |
+| `SFX/Ambience/` | Conveyor Ambience (made from `World/Carry On_Conveyor.wav`), Bell Announcement Ring (+ end), Announcement low noise, Plane passing by long reverb delay, Sea Wind super LONG; Announcement*, Plane passing by long/medium/short*, Sea Wind* |
 
 \* Delivered October 2026 and not wired yet: no row, so nothing plays them. They are waiting to be
 implemented, not dead — don't delete them in a cleanup. "old" files were replaced by the October
 delivery and have no row either. Keep delivered file names, so a re-export from the sound designer
 drops in over the old file and keeps its GUID. Code finds a clip by its row, never by file name or
 folder, so moving or renaming a file is safe.
+
+**`Conveyor Ambience.wav` is our own edit, not a delivery.** The delivered hum is 4 s long, with a short
+dip at the loop point, so its repeat is easy to hear. The edit overlaps 30 shuffled pieces of it into a
+24 s seamless loop, evens out the level, and softens it below 70 Hz and above 900 Hz. A longer
+delivered hum can replace it.
 
 ## Editor gotcha: audio playing fast
 

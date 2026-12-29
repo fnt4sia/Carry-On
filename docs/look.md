@@ -44,19 +44,25 @@ The stage-select map, natural since Carstenz's 8 Oct terrain, moved into the pal
 ## The Soft Look (Prototype)
 
 Prototype is on trial with a look matched to Fitra's Blender render of its map (29 Dec 2026): soft
-shadows, a cool lavender floor, warm lamps, and an outline on the characters only. Nothing in it
+shadows, a cool lavender floor, warm lamps, and an outline on characters, items and stations only. Nothing in it
 reaches another scene.
 
 | Piece | What it does |
 |---|---|
 | `Settings/PostProcessing Soft Look` | the grade: small exposure, contrast and saturation cuts, Neutral tonemapping |
-| `Settings/URP-SoftLook-Renderer` | the main renderer with `Outline` off, `AGX` on, and a wider, stronger SSAO at half resolution. It is index 2 in every URP asset; keep it there |
-| `Character Outline`, a Render Objects feature on that renderer | draws everything opaque on the `Player` layer a second time with `Material/Effects/CharacterOutline.mat` (`Shader/CharacterOutline.shadergraph`): back faces only, pushed out along the normals. Width and colour are on the material |
-| Main Camera ▸ Renderer | `URP-SoftLook-Renderer`. Set back to Default, the ink outline returns |
+| `Settings/URP-SoftLook-Renderer` | the main renderer with the ink `Outline` limited to some layers, `AGX` on, and SSAO off (it drew crawling dashes on the thin floor gaps whenever the camera drifted, and cost about half the frame). It is index 2 in every URP asset; keep it there |
+| `Outline Items`, a Render Objects feature on that renderer | marks what gets an outline: draws the opaque meshes on the `Player`, `Luggage`, `GrabbedLuggage` and `Station` layers again, only to write the stencil. To outline something else, put its mesh on one of those layers |
+| `Outline` on that renderer | the same ink pass as every other scene, with `Material/Effects/OutlinePostProcessing Items.mat`, which draws only on marked pixels. On the material: `OutlineThickness` is the outer edge in pixels at 1080p (it scales with resolution), the colour's alpha is how dark the line is, and `OutlineSoftness` 1 picks the soft item line. The other scenes leave softness at 0, the original hard line |
+| Main Camera ▸ Renderer | `URP-SoftLook-Renderer`. Set back to Default, the ink outline is on everything again |
 | `Directional Light` | the sun, from the back left so walls and counters cast towards the camera |
 | `Fill Light (Blue)` | no shadows. Puts the blue on everything that faces up |
 | `Lamps` | three warm point lights: both gate rooms and the feed door |
 | Lighting ▸ Environment | Gradient ambient: blue from above, near-neutral at the sides, warm purple from below |
+
+**Three settings not to change:** `Outline` has *Requirements* on Depth + Normal. It finds edges in those two
+images, and without the setting it only works while SSAO happens to make them. `Outline Items` skips pixels that already hold 1 and decrements the rest,
+because QuickOutline's grab highlight marks its item with 1; overwriting it paints the whole item yellow. And
+`Outline` runs *before* post processing with *Bind Depth-Stencil* on, since the stencil is gone after it.
 
 To use it in another scene, give that scene all of these; the profile alone looks wrong without the
 fill light and the renderer. Colours measured from a camera capture are only right when the capture

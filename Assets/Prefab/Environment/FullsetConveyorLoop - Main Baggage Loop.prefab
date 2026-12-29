@@ -73,6 +73,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -240,7 +241,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -256,7 +257,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 223617310758003931}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -420,7 +421,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -436,7 +437,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1007121617401035597}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -713,6 +714,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -1128,6 +1130,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -1383,7 +1386,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -1399,7 +1402,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2717530428280928530}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -1530,6 +1533,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -1639,7 +1643,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -1655,7 +1659,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3102908278174977311}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -1899,6 +1903,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -2234,7 +2239,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -2250,7 +2255,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3516272819657372977}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -2446,6 +2451,7 @@ MonoBehaviour:
   centeringGain: 3
   centerRadius: 2.89
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 1
   turnPivot: {fileID: 1744727184425454872}
   clockwise: 1
@@ -2636,6 +2642,7 @@ MonoBehaviour:
   centeringGain: 3
   centerRadius: 2.89
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 1
   turnPivot: {fileID: 7132383445944933693}
   clockwise: 1
@@ -2712,6 +2719,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -2788,6 +2796,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -2897,7 +2906,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -2913,7 +2922,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4077367268131732637}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -3077,7 +3086,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -3093,7 +3102,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4270680609744983816}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -3224,6 +3233,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -3333,7 +3343,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -3349,7 +3359,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4460200161809924406}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -3480,6 +3490,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -3669,6 +3680,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -4037,7 +4049,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -4053,7 +4065,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5283181349695804430}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -4274,6 +4286,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -4480,7 +4493,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -4496,7 +4509,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5675828697905554916}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -4660,7 +4673,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -4676,7 +4689,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6414078018359095415}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -4840,7 +4853,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -4856,7 +4869,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6462352029486402121}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -5017,6 +5030,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 666cfc50c5dac0e4f86ac1d3e5752453, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  lateralSpread: 0
   fallbackLuggagePrefabs: []
   fallbackSpawnInterval: 4
   fallbackMaxActive: 8
@@ -5126,6 +5140,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -5235,7 +5250,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -5251,7 +5266,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7021394609397356181}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -5415,7 +5430,7 @@ BoxCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294966847
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -5431,7 +5446,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7079857145423042738}
   serializedVersion: 5
-  m_Mass: 0.5
+  m_Mass: 0.0000001
   m_LinearDamping: 0.2
   m_AngularDamping: 3
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -5708,6 +5723,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -5961,6 +5977,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0
@@ -6150,6 +6167,7 @@ MonoBehaviour:
   centeringGain: 1.5
   centerRadius: 3
   surfaceCheckMargin: 0.25
+  centerCargo: 0
   shape: 0
   turnPivot: {fileID: 0}
   clockwise: 0

@@ -10,7 +10,7 @@ namespace CarryOn.EditorTools
     /// <summary>
     /// Checks the things that are easy to forget when authoring a level: missing config,
     /// orders for items the level never spawns, a gate nothing can enter, zeroed belt
-    /// speeds, and conveyor seam rules (same uniform scale, same deck height).
+    /// speeds, and conveyor seam rules (same uniform scale, same deck height where belts touch).
     ///
     /// Menu: Carry On > Validate Open Scene / Validate All Build Scenes.
     /// Findings are logged with the offending object as context, so clicking the log
@@ -193,8 +193,6 @@ namespace CarryOn.EditorTools
             if (conveyors.Count == 0)
                 return;
 
-            Dictionary<float, int> deckHeights = new();
-
             foreach (Conveyor conveyor in conveyors)
             {
                 SerializedObject so = new(conveyor);
@@ -229,25 +227,35 @@ namespace CarryOn.EditorTools
                 }
 
                 ValidateBeltStripes(conveyor, report);
-
-                // The deck is level with the piece's pivot. Mating pieces must agree or the seam steps
-                // and luggage catches on the lip.
-                float deckHeight = conveyor.transform.position.y;
-                float rounded = Mathf.Round(deckHeight * 100f) / 100f;
-                deckHeights.TryGetValue(rounded, out int count);
-                deckHeights[rounded] = count + 1;
             }
 
-            // Every belt in a level normally runs at one height. More than one is usually a
-            // mis-placed piece rather than a deliberate multi-level belt, so warn (not error).
-            if (deckHeights.Count > 1)
+            // The deck is level with the piece's pivot. Pieces that touch must agree or the seam steps and
+            // luggage catches on the lip. Separate belts may run at different heights.
+            for (int i = 0; i < conveyors.Count; i++)
             {
-                string detail = string.Join(", ", deckHeights.OrderByDescending(p => p.Value)
-                    .Select(p => $"y={p.Key} ({p.Value} piece(s))"));
-                report.Warn(
-                    $"{scene.name}: conveyor pieces sit at {deckHeights.Count} different deck heights — {detail}. " +
-                    "Pieces that are meant to connect must share one height or the seam will step.", null);
+                for (int j = i + 1; j < conveyors.Count; j++)
+                {
+                    float step = Mathf.Abs(conveyors[i].transform.position.y - conveyors[j].transform.position.y);
+                    if (step < 0.005f || !TouchesFromAbove(conveyors[i], conveyors[j]))
+                        continue;
+
+                    report.Warn(
+                        $"{conveyors[i].name} and {conveyors[j].name} touch, but their decks are {step:0.00} m apart in " +
+                        "height. Connected belts must share one height or the seam will step.", conveyors[i]);
+                }
             }
+        }
+
+        private static bool TouchesFromAbove(Conveyor a, Conveyor b)
+        {
+            MeshRenderer meshA = a.GetComponentInChildren<MeshRenderer>();
+            MeshRenderer meshB = b.GetComponentInChildren<MeshRenderer>();
+            if (meshA == null || meshB == null)
+                return false;
+
+            Bounds boundsA = meshA.bounds;
+            boundsA.Expand(new Vector3(0.1f, float.MaxValue, 0.1f));
+            return boundsA.Intersects(meshB.bounds);
         }
 
         /// <summary>

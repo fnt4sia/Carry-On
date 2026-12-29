@@ -329,7 +329,7 @@ forced drop if Unity breaks the joint (force 15000; at 10000 pushing luggage int
   (0.8 s hold: Tag 0 m, Box 2 m, Wrapper 3 m, Luggage 7 m). The Wrapper's *Angular Damping* is 10
   because its round collider otherwise rolled more than 25 m further.
 - A lifted item overlaps the player's capsule, so after a throw they collide again only 0.3 s later.
-- Charge feedback — the arrow child, the looping buildup SFX, and the `isThrowing` throw
+- Charge feedback — the arrow child, the buildup SFX, and the `isThrowing` throw
   pose — starts only once the press outlives `throwMinHoldTime`, so a quick tap reads as a
   plain drop with no wind-up (changed 2026-07-27; it used to start on press).
 - The arrow lies flat on the floor just outside the player ring, Overcooked-style (19 Oct 2026;

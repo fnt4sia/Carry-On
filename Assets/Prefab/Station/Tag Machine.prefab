@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 2424624822392745999}
   - component: {fileID: 5624873165586812067}
   - component: {fileID: 1422309479477335199}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Gate Tag Station
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -326,7 +326,7 @@ PrefabInstance:
     - target: {fileID: 3930786719126063991, guid: 3cb54d1d0b3dc4362a43c278b2947e84,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: -1.3
+      value: 1.95
       objectReference: {fileID: 0}
     - target: {fileID: 3930786719126063991, guid: 3cb54d1d0b3dc4362a43c278b2947e84,
         type: 3}
@@ -356,7 +356,7 @@ PrefabInstance:
     - target: {fileID: 3930786719126063991, guid: 3cb54d1d0b3dc4362a43c278b2947e84,
         type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 4.8
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 3930786719126063991, guid: 3cb54d1d0b3dc4362a43c278b2947e84,
         type: 3}

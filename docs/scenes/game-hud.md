@@ -55,7 +55,7 @@ drives that unlock and the map's routes, but no button loads it.
 27 Dec 2026; restyle the prefab, not the eight copies.
 
 ```text
-Orders               top-left: anchor + pivot (0, 1) at (24, 0), 1840 × 230, HorizontalLayoutGroup, spacing 0
+Orders               top-left: anchor + pivot (0, 1) at (24, 12), 1840 × 230, HorizontalLayoutGroup, spacing 0
 └── Order Card 1–8   the slot: authored inactive, 210 tall, only a LayoutElement width that OrderCard drives
     └── Monitor      moves freely in the slot. 169 wide plain, 221 with ingredients; VerticalLayoutGroup
         ├── Background   Monitor_Body, Sliced, stretched, ignores layout
@@ -93,9 +93,9 @@ A layout group overwrites its children's positions, so the group places the *slo
 inside it. The gap between cards is part of the slot (`gapAfter`), so it closes too. Cards run on scaled
 time: pause and the round's end freeze them.
 
-`OrderPanel` finds every `DeliveryGate` in `Start` and sorts them by `number`. On any gate's
-`OrdersChanged` it tells the cards of gone orders to leave and gives each new order a free card: Gate 1's
-orders first, then Gate 2's, each oldest first. An order keeps its card until it's gone. Eight cards with
+`OrderPanel` finds every `DeliveryGate` in `Start`. On any gate's `OrdersChanged` it tells the cards of gone
+orders to leave and gives each new order a free card at the **right end**, whichever gate it's for
+(29 Dec 2026). So the row reads oldest to newest, and when one leaves, those to its right slide left. Eight cards with
 ingredients just fit across 1920. One gate at the default `maxOrders` of 5 fits; two gates need a max of 4.
 It warns if there are more orders than cards. In a scene with no gate (the menu) it stays empty.
 

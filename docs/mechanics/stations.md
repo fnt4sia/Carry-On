@@ -82,13 +82,16 @@ a throw charge. It finds the nearest `Station` or `InputStation` in reach with t
 holding an item wins over an input station. UseStation (F) still only pulls levers.
 
 **`StationDisplay`** drives `Prefab/UI/Station Display`, the world-space sign nested in each machine
-(29 Dec 2026). Input stations have none (Fitra). Both states are an icon on a white circle:
+(29 Dec 2026). Input stations have none (Fitra). Each sign is an icon on a white circle:
 
 - **Needs material:** the wrapper or tag icon, while the station has none.
+- **Needs an item:** the box icon, while nothing is on the station. It shares a row (`Needs`) with the material
+  icon: an empty station shows both, and each goes once its thing is there.
 - **Working:** a red pie of the work left, which empties clockwise and stays put when E is released.
 
 Everything is authored in the prefab; the script only shows, hides and fills. It copies the camera's
-rotation. The machines' signs sit low and forward so the order cards don't cover them.
+rotation. The sign sits over the **back** of the machine (+Z, its position is on the machine prefab), so the
+machine stays in view, and it turns with the machine. Any higher and the order cards cover it.
 
 **Validator:** each `Station` needs a `requiredMaterial` that some `InputStation` in the scene hands
 out (error) and an `itemSlot` (warning). Each `InputStation` needs a material.
@@ -111,6 +114,8 @@ remapped to `Model/Level/AIRPORT.001.mat`, the one Level1 uses.
 - Each prefab has a `Model` child that carries the scale, the re-centring offset (the parts are
   exported about 90 m off their pivots) and a 90° turn, so the **button panel faces the prefab's
   front (−Z)**. The mesh under it keeps the FBX's own rotation and scale.
+- The meshes are on the `Station` layer (11), which only Prototype's [outline](../look.md#the-soft-look-prototype)
+  uses. The roots and colliders stay on `Default`.
 - 0.6 is Level1's scale. The input stations are smaller so that the rolls and tag cards on them are
   about the size of the ones you carry, and so they fit beside the gates.
 - **Colliders** are two boxes on the prefab root: the square body, and whatever stands on it (poles,
@@ -130,7 +135,7 @@ the item spins with it. The box's corners pass 0.27 m from the pole; a wider ite
 |---|---|
 | `Wrapping Machine` | `WrappingMachine` on the root, 4.24 m square with the turntable at y 1.94. `Slot` sits at (0.42, 2.95, −0.33), 1 m above it, which seats a box or a standing luggage. |
 | `Wrapper Input Station` | `InputStation`, 2.83 m square, three rolls on top. Hands out `Wrapper` |
-| `Wrapper` | the material: the `Wrap Roll` model, 1.3 m long so it fits between the hands, with `Luggage` + `StationMaterial`, a capsule collider on the `Luggage` layer, 5 kg, and the luggage's outline settings |
+| `Wrapper` | the material: the `Wrap Roll` model, root scale 1.8 so it's easy to spot and grab on a belt (29 Dec 2026), with `Luggage` + `StationMaterial`, a capsule collider on the `Luggage` layer, 5 kg, and the luggage's outline settings |
 
 `WrappingMachine` overrides `Process` to call `Luggage.SetWrapped(true)`. Its `CanAccept` refuses an
 item that is already wrapped, so E with a wrapped item at the machine just drops it. Luggage and
@@ -164,14 +169,15 @@ A desk with a monitor on the left and a scanner plate on the right, where the it
 |---|---|
 | `Tag Machine` | `TagMachine` on the root, 4.24 m square. `Slot` sits at (1.1, 2.95, 0), a little right of the scanner's middle so the box clears the monitor. |
 | `Tag Input Station` | a plain `InputStation`, 2.83 m square, two stacks of tag cards |
-| `Tag` | the material: the `Gate Tag B` model, 1.2 m long, lying **back face up** with "VIP" on it (its front has a "B" modelled in), `StationMaterial` + `Luggage`, a box collider on the `Luggage` layer, 2 kg |
+| `Tag` | the material: the `Gate Tag B` model, root scale 1.8 (2.2 m long, 29 Dec 2026), lying **back face up** with "VIP" on it (its front has a "B" modelled in), `StationMaterial` + `Luggage`, a box collider on the `Luggage` layer, 2 kg |
 
 `Process` calls `Luggage.SetTagged(true)`. `CanAccept` refuses an item that's already tagged.
 
-**The tagged look:** a `Tag Visual` child on `Normal Luggage`, hidden until `SetTagged`. It's
-the same tag model as the `Tag` material, hanging from a strap, placed like the
-order icons (27 Dec 2026). The `Box` variant overrides its place and scale. On a wrapped item it moves out by
-`Luggage.wrappedTagOffset`, so it hangs outside the plastic. `Initialize` clears it when the pool rents the
+**The tagged look:** `Tag Front` and `Tag Back` on `Normal Luggage`, two copies of
+`Prefab/Luggage/Hanging Tag.prefab` (29 Dec 2026), hidden until `SetTagged`. One hangs on each side, so a tag
+shows whichever way the item faces. It's the same tag model as the `Tag` material, on a strap. The `Box`
+variant overrides their place and scale. On a wrapped item each moves out by `Luggage.wrappedTagOffset`, so it
+hangs outside the plastic. `Initialize` clears it when the pool rents the
 item out.
 
 **The desk has no "TAG" text on its front.** It was tried and removed: a world-space canvas drew

@@ -33,7 +33,7 @@ identity. An order asks for a type, and any item of that type fills it
 at runtime.
 
 **`Box` is a variant of `Normal Luggage`.** It overrides only the model (the root's own renderer is
-removed), root scale, `BoxCollider`, `Wrap Shell`, `Tag Visual` and `type`. Physics, VFX, audio, outline and grab behaviour all come
+removed), root scale, `BoxCollider`, `Wrap Shell`, the two tags and `type`. Physics, VFX, audio, outline and grab behaviour all come
 from the base, so it grabs, throws, rides belts and pools exactly like the case. Edit the base for
 anything both items share. The hit smoke uses `Local` scaling, so the bigger root doesn't enlarge
 the puffs.
@@ -55,7 +55,7 @@ shows the item's `Wrap Shell` child, a layer of plastic film. The
 `WrappingMachine` sets it, and `Initialize` clears it ([stations](stations.md#wrapping-machine-16-dec-2026)).
 
 **So is a VIP tag** (22 Dec 2026, one kind since 29 Dec). `Luggage.IsTagged` / `SetTagged` shows the
-`Tag Visual` child, a hanging tag, and `Initialize` clears it ([stations](stations.md#tag-machine-22-dec-2026)).
+`Tag Front` and `Tag Back` children (`tagVisuals`), and `Initialize` clears it ([stations](stations.md#tag-machine-22-dec-2026)).
 
 **Station materials are items too.** An input station's material carries a `Luggage` component, so
 it's carried and thrown the same way, plus a `StationMaterial` that keeps it out of orders

@@ -8,7 +8,8 @@ using UnityEngine;
 // was pinned at, leaving a visible hole in the doorway. The same thing happens on a
 // slow swing back: the return dips under the sleep threshold and freezes part-way.
 //
-// Strips are 0.5 kg boxes, so never sleeping costs nothing.
+// The strips weigh next to nothing (mass 0 in the Inspector, which Unity stores as 0.0000001), so they
+// give way to any bag instead of holding it up.
 public class BaggageDoorCurtain : MonoBehaviour
 {
     private Rigidbody[] strips;

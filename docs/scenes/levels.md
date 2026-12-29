@@ -158,12 +158,18 @@ them. Roots:
 | `Level Map` | 0.6 | the FBX. Its own belts, stations, door strips, sliding doors and buttons are deleted from the instance, because prefabs stand in for them |
 | `Functional` | 0.6 | `Baggage Loop` through both rooms, `Baggage Feed` with the spawner (left room), `Gate 1 (Left)`, `Gate 2 (Right)` |
 | `Stations` | 1 | left room: tag machine. Right room: wrapping machine, wrapper box and the tag box, so tags cross on the loop |
-| `Level Colliders` | 0.6 | floor, walls, glass booths, pots, counters |
+| `Level Colliders` | 0.6 | floor, walls, glass booths, pots, counters, and boxes above and beside every opening |
 
 - **The rooms need each other.** Players can't cross; the wall's door gaps and the booth holes block only
   the `Player` layer. P1 starts left and P2 right, and an item crosses on the loop or by a throw.
+- **A thrown item can't leave the map** (29 Dec 2026). Those door blockers let items through at any height, so
+  `… Top` and `Hole Side` boxes close everything but the opening itself. Give a new opening the same.
+- The loop and the gate belts are [sunk into the floor](../mechanics/conveyors.md#hand-loaded-belts) so items are
+  put down, not thrown. The feed belt keeps its height.
 - Moved from where the FBX has them: the front wall and roof edge are sunk so they don't hide the rooms,
   the glass booths sit level with the floor, and the counters are low enough to reach a machine on them.
+- The border on the floor around the feed is `Plane.042`, with `Material/Map/CautionArea` on it. Keep its
+  tiling at 1: the stripes in the texture don't meet at its edges, so a repeat shows a broken stripe.
 - The camera is `(20, 35.5, 0)`, 57.5° down, FOV 55 (Fitra).
 - Its lighting, grade and renderer are its own: [the Soft Look](../look.md#the-soft-look-prototype).
 
@@ -304,14 +310,13 @@ out, and an `itemSlot` (warning); each `InputStation` has a material.
 
 **Conveyor seams** — non-zero `moveSpeed`; a turn has its `turnPivot`; uniform scale (a straight
 may be widened along its own X); the
-`BeltSurface` physic material on every deck; and one deck height per scene
-(`position.y + 4.0 × scale.y`). The seam check groups pieces by height, so it can't tell a stepped
-seam from a deliberately separate run — the archived `DesignScene`'s "Service Spur" was the known
-example.
+`BeltSurface` physic material on every deck; and the same deck height
+(`position.y + 4.0 × scale.y`) on any two belts that touch seen from above. Separate runs may differ
+(29 Dec 2026).
 
-**Known findings (16 Dec 2026, unchanged since 3 Dec):** Validate All Build Scenes reports 14
+**Known findings (29 Dec 2026):** Validate All Build Scenes reports 14
 belt-stripe errors on Carstenz's rotated feed belts and turns (the belt materials only scroll along
-world axes) and one deck-height warning in Level4; no config, pool or gate problems.
+world axes), and nothing else.
 
 Add a check whenever you catch yourself saying "I forgot to…". Rule of thumb: if the mistake can
 be described numerically or as a missing reference, it belongs here. If it needs eyes — does the

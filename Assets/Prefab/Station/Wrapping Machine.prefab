@@ -162,7 +162,7 @@ GameObject:
   - component: {fileID: 4623824679408150741}
   - component: {fileID: 4241807682899664723}
   - component: {fileID: 717116907990368236}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Wrap Station Turntable
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -252,7 +252,7 @@ GameObject:
   - component: {fileID: 209634231195151655}
   - component: {fileID: 6254453295806200921}
   - component: {fileID: 6073502658105977542}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Wrap Station
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -434,7 +434,7 @@ PrefabInstance:
     - target: {fileID: 3930786719126063991, guid: 3cb54d1d0b3dc4362a43c278b2947e84,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: -1.3
+      value: 1.95
       objectReference: {fileID: 0}
     - target: {fileID: 3930786719126063991, guid: 3cb54d1d0b3dc4362a43c278b2947e84,
         type: 3}
@@ -464,7 +464,7 @@ PrefabInstance:
     - target: {fileID: 3930786719126063991, guid: 3cb54d1d0b3dc4362a43c278b2947e84,
         type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 5.2
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 3930786719126063991, guid: 3cb54d1d0b3dc4362a43c278b2947e84,
         type: 3}

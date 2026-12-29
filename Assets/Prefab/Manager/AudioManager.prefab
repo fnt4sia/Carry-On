@@ -52,7 +52,7 @@ MonoBehaviour:
     maxPitch: 1
   - name: Gameplay Music
     clip: {fileID: 8300000, guid: e73a586d5d7b94b97b3ee12a3ae60cd3, type: 3}
-    volume: 1
+    volume: 0.2
     minPitch: 1
     maxPitch: 1
   - name: Stage Select Music
@@ -148,6 +148,11 @@ MonoBehaviour:
   - name: Conveyor Hum
     clip: {fileID: 8300000, guid: 29a877632d46f4adfaa9902719949ff8, type: 3}
     volume: 0.5
+    minPitch: 1
+    maxPitch: 1
+  - name: Conveyor Ambience
+    clip: {fileID: 8300000, guid: cbee45cb29824f799ff0f8bff3fba91a, type: 3}
+    volume: 0.3
     minPitch: 1
     maxPitch: 1
   - name: Map Plane Idle

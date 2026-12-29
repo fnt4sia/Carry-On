@@ -64,7 +64,7 @@ art changes, measure the inner face from the `Booth Walls` boxes again.
 `Conveyor Gate.prefab` is the gate in Prototype. It is three hand-loaded belts
 ([conveyors](conveyors.md#hand-loaded-belts)) running into the small hole in the glass booth, with the
 `DeliveryGate` and its box trigger inside the tunnel. An item counts only once the belt has carried it
-through the hole, about 1.3 s after it is put on. The round booth around it is just the room, with its
+through the hole, about 1.3 s after it is put on. The belts sit low, so an item can be put down on them. The round booth around it is just the room, with its
 doors open. The belts need the material whose stripes match the gate's angle (`ConveyorBelt_GateLeft`,
 `_GateRight`). Level1–4 still use `Gate Cylinder`.
 

@@ -290,7 +290,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.8, y: 1.8, z: 1.8}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3250538852615129181}
@@ -362,9 +362,8 @@ MonoBehaviour:
   untouchedHitVolume: 0.3
   outline: {fileID: 5524807422341074838}
   wrapVisual: {fileID: 0}
-  tagVisual: {fileID: 0}
+  tagVisuals: []
   wrappedTagOffset: {x: 0, y: 0, z: 0}
-  tagLabel: {fileID: 0}
   isTutorialLuggage: 0
   type: 0
   sourcePrefab: {fileID: 0}

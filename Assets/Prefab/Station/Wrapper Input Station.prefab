@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 8607495390200849201}
   - component: {fileID: 6566148438066411474}
   - component: {fileID: 4742173736650691712}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: Input Wrap Station
   m_TagString: Untagged
   m_Icon: {fileID: 0}

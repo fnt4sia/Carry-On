@@ -30,9 +30,11 @@ public class Luggage : MonoBehaviour
     [SerializeField] private GameObject wrapVisual;
 
     [Header("Tag")]
-    [Tooltip("VIP tag shown once the item has been tagged. Authored on the prefab, hidden by default.")]
-    [SerializeField] private GameObject tagVisual;
-    [Tooltip("How far the tag moves when the item is also wrapped, so it hangs outside the plastic.")]
+    [Tooltip("VIP tags shown once the item has been tagged, one on its front and one on its back so one " +
+             "is always in view. Authored on the prefab, hidden by default.")]
+    [SerializeField] private GameObject[] tagVisuals = new GameObject[0];
+    [Tooltip("How far each tag moves, in its own directions, when the item is also wrapped, so it hangs " +
+             "outside the plastic.")]
     [SerializeField] private Vector3 wrappedTagOffset;
 
     [Header("Menu")]
@@ -44,7 +46,7 @@ public class Luggage : MonoBehaviour
     [HideInInspector] public GameObject sourcePrefab;
 
     private bool isInitialized;
-    private Vector3 tagRestPosition;
+    private Vector3[] tagRestPositions;
 
     private float nextCollisionAudioTime;
 
@@ -75,8 +77,7 @@ public class Luggage : MonoBehaviour
     {
         CachePhysicsComponents();
         LocalBounds = MeasureLocalBounds();
-        if (tagVisual != null)
-            tagRestPosition = tagVisual.transform.localPosition;
+        tagRestPositions = Array.ConvertAll(tagVisuals, tag => tag.transform.localPosition);
     }
 
     private void Start()
@@ -228,16 +229,20 @@ public class Luggage : MonoBehaviour
         IsWrapped = wrapped;
         if (wrapVisual != null)
             wrapVisual.SetActive(wrapped);
-        if (tagVisual != null)
-            tagVisual.transform.localPosition = tagRestPosition + (wrapped ? wrappedTagOffset : Vector3.zero);
+
+        for (int i = 0; i < tagVisuals.Length; i++)
+        {
+            Transform tag = tagVisuals[i].transform;
+            tag.localPosition = tagRestPositions[i] + (wrapped ? tag.localRotation * wrappedTagOffset : Vector3.zero);
+        }
     }
 
-    // Puts the VIP tag on the item, or takes it off. Same rules as SetWrapped.
+    // Puts the VIP tags on the item, or takes them off. Same rules as SetWrapped.
     public void SetTagged(bool tagged)
     {
         IsTagged = tagged;
-        if (tagVisual != null)
-            tagVisual.SetActive(tagged);
+        foreach (GameObject tag in tagVisuals)
+            tag.SetActive(tagged);
     }
 
     public bool GetIsGrabbed()

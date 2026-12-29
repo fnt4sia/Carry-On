@@ -1,10 +1,10 @@
-using System;
 using System.Linq;
 using UnityEngine;
 
 // The row of order cards hanging from the top-left of the screen. Every card is authored in the
 // GameHUD prefab; this gives each order a card and tells the card when its order is gone. The cards
-// sit in a HorizontalLayoutGroup: gate by gate in number order, oldest first.
+// sit in a HorizontalLayoutGroup in the order they came, whatever their gate: when one leaves, those
+// right of it slide left, and a new one always goes on the right end.
 public class OrderPanel : MonoBehaviour
 {
     [SerializeField] private OrderCard[] cards = new OrderCard[0];
@@ -14,7 +14,6 @@ public class OrderPanel : MonoBehaviour
     private void Start()
     {
         gates = FindObjectsByType<DeliveryGate>(FindObjectsSortMode.None);
-        Array.Sort(gates, (a, b) => a.Number.CompareTo(b.Number));
         foreach (DeliveryGate gate in gates)
             gate.OrdersChanged += Refresh;
 
@@ -58,15 +57,7 @@ public class OrderPanel : MonoBehaviour
             return;
         }
 
-        // Last in the row, but ahead of any later gate's cards.
         card.transform.SetAsLastSibling();
-        OrderCard next = cards
-            .Where(c => c != card && !c.IsFree && c.GateNumber > gate.Number)
-            .OrderBy(c => c.transform.GetSiblingIndex())
-            .FirstOrDefault();
-        if (next != null)
-            card.transform.SetSiblingIndex(next.transform.GetSiblingIndex());
-
         card.Show(gate, order);
     }
 }

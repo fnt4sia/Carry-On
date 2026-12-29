@@ -83,7 +83,6 @@ public class OrderCard : MonoBehaviour
 
     // The order on this card; null once it's leaving or free.
     public DeliveryGate.Order Order { get; private set; }
-    public int GateNumber => gate != null ? gate.Number : 0;
     public bool IsFree => state == State.Free;
     public bool IsLeaving => state == State.Leaving;
 

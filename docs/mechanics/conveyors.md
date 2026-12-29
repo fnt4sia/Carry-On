@@ -36,14 +36,33 @@ belts it wedged on the rails in the turns, and one put down diagonally rested on
 
 - `centerCargo` centres an item on straights too, as turns already do. The item keeps its heading.
 - Items don't touch the model's collider at all, so not the rails: it excludes `Luggage` and
-  `GrabbedLuggage`, and they ride `Item Deck`, a flat box only those two layers hit. Players still
+  `GrabbedLuggage`, and they ride `Item Deck`, a box only those two layers hit. Players still
   walk into the rails.
+- **The belts are low** (29 Dec 2026): the deck is 0.20 m up, so a carried item is put down on it, not
+  thrown. The prefab doesn't set that; `Baggage Loop` and the gate's belts are sunk into the floor. The rails
+  are then too low to stop a player, so `Player Blocker`, the same mesh 1.2 higher, does. It hits only `Player`.
+- **The straight's `Item Deck` is tilted 0.4°**, rising the way the belt runs. Each belt then hands over about
+  1.5 cm downhill, straight to turn and back. With flush decks an item's front edge caught on the next box's
+  edge and stopped there, the queue behind it jammed at the wall, and the push knocked rolls and tags off the
+  belt. Don't level it. Two turns in a row would be flush again: put a straight between them.
 
 **Door strips over these belts open one way,** the way the belt runs (`HingeJoint` limits on the instance:
 0..85 or −85..0). A strip that swung back against the flow propped itself on top of a low box and
 stopped it. Tall luggage never showed it.
 
-Checked in Play: a box at 0, 20, 45 and 90° and a luggage at 20 and 80° each made a full lap, in about 8 s.
+Checked in Play (29 Dec 2026): two boxes, two luggages, two tags and a roll together lapped the loop for 75 s,
+about 400 m each. None stopped or left the belt.
+
+## Door curtains
+
+`BaggageDoorCurtain` strips are hinged rigid pieces that bags push open (every scene, 29 Dec 2026):
+
+- **Their `Rigidbody` mass is 0**, which Unity stores as 0.0000001. At 0.5 a strip could hold a bag; at this
+  mass bags pass at full belt speed.
+- **Strips touch only `Player`, `Luggage` and `GrabbedLuggage`.** Each door has two strips in the same place,
+  and when they also hit each other they hung half open.
+- `FullsetConveyorLoop - Main Baggage Loop` (MainMenu) has 14 unpacked strips that don't follow the prefab.
+  Change them by hand too.
 
 ## Tuning
 
@@ -203,7 +222,7 @@ pair moves with the connector between them; the other turn's B overlap grows ins
   and never show the problem.
 
 The [level validator](../scenes/levels.md#level-validator) checks move speed, turn pivot, uniform scale (straights may be widened),
-belt material, and a single deck height per scene. Everything about how a route *feels* stays
+belt material, and that belts which touch have the same deck height. Everything about how a route *feels* stays
 manual QA.
 
 ## Known state
