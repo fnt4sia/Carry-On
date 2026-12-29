@@ -84,7 +84,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 881558cbe59c945e591b12891a41275b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerRingIndicator
-  alpha: 0.35
+  alpha: 0.85
   groundOffset: 0.02
   spinSpeed: 45
 --- !u!1 &2500774261214683086

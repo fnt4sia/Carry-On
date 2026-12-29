@@ -47,8 +47,8 @@ public class AudioManager : SingletonBehaviour<AudioManager>
     [SerializeField] private string gameplayMusicClipName = "Gameplay Music";
     [SerializeField] private string stageSelectMusicClipName = "Stage Select Music";
     [Tooltip("The menu track isn't cut to loop: its last sample jumps back to a loud first one and " +
-             "pops. The volume dips over this many seconds before the loop point and comes back in " +
-             "a quarter of that. 0 plays a plain loop, for a track made to loop.")]
+             "pops. The volume dips over this many seconds before the loop point, then the track " +
+             "starts again at full. 0 plays a plain loop, for a track made to loop.")]
     [SerializeField, Min(0f)] private float menuMusicSeamFade = 2f;
 
     private readonly Dictionary<string, AudioClipData> rows = new(StringComparer.OrdinalIgnoreCase);
@@ -356,18 +356,18 @@ public class AudioManager : SingletonBehaviour<AudioManager>
     public void PlayMenuMusic() => PlayMusic(menuMusicClipName, menuMusicSeamFade);
     public void PlayGameplayMusic() => PlayMusic(gameplayMusicClipName);
 
-    // Dips the volume across the loop point of a track that wasn't cut to loop, so the jump from
+    // Dips the volume before the loop point of a track that wasn't cut to loop, so the jump from
     // its last sample back to its first is never heard as a pop.
     private float SeamFade()
     {
         if (musicSeamFade <= 0f || musicSource.clip == null)
             return 1f;
 
-        float time = musicSource.time;
-        float untilLoop = musicSource.clip.length - time;
-        return Mathf.Clamp01(Mathf.Min(untilLoop, time * 4f) / musicSeamFade);
+        float untilLoop = musicSource.clip.length - musicSource.time;
+        return Mathf.Clamp01(untilLoop / musicSeamFade);
     }
 
+    // Fades out whatever is playing; the new track starts at full volume, with no fade in.
     private IEnumerator FadeToNewMusic(AudioClipData row, float seamFade, float fadeTime)
     {
         if (musicSource.isPlaying)
@@ -385,17 +385,9 @@ public class AudioManager : SingletonBehaviour<AudioManager>
         music = row;
         musicSeamFade = seamFade;
         musicSource.clip = row.clip;
-        musicFade = fadeTime > 0f ? 0f : 1f;
-        musicSource.volume = row.volume * musicFade;
-        musicSource.Play();
-
-        for (float elapsed = 0f; elapsed < fadeTime; elapsed += Time.unscaledDeltaTime)
-        {
-            musicFade = Mathf.Lerp(0f, 1f, elapsed / fadeTime);
-            yield return null;
-        }
-
         musicFade = 1f;
+        musicSource.volume = row.volume;
+        musicSource.Play();
         musicFadeRoutine = null;
     }
 

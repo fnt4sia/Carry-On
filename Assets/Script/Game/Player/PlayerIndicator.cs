@@ -119,6 +119,10 @@ public class PlayerIndicator : MonoBehaviour
     // pause freezes the countdown with everything else.
     private void UpdateHide()
     {
+        // The level already runs during the opening shot; the pin's time starts at "GO".
+        if (GameManager.IsWaitingToStart)
+            sceneStartTime = Time.time;
+
         float t = GameManager.Instance == null
             ? 0f
             : Mathf.Clamp01((Time.time - sceneStartTime - gameplayShowSeconds) / shrinkDuration);

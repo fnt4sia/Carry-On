@@ -108,7 +108,7 @@ GameObject:
   - component: {fileID: 4162292888691371071}
   - component: {fileID: 6361054960280151450}
   - component: {fileID: 8511440801506009933}
-  - component: {fileID: 1186485225665175866}
+  - component: {fileID: 1349228518479837567}
   m_Layer: 7
   m_Name: Annie
   m_TagString: Player
@@ -201,13 +201,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   grabRadius: 1.4
-  grabAlignDuration: 1.25
+  grabAlignDuration: 0.6
   throwMinHoldTime: 0.15
   throwMaxHoldTime: 1.5
-  throwMinForce: 200
-  throwMaxForce: 800
-  throwMinUpForce: 100
-  throwMaxUpForce: 400
+  throwMinDistance: 5
+  throwMaxDistance: 50
+  throwMinRise: 3.3
+  throwMaxRise: 13.3
+  liftTime: 0.3
   bridgeWidth: 2
   bridgeHeight: 2
   bridgeYOffset: 1
@@ -223,7 +224,7 @@ MonoBehaviour:
   jointAngularMaximumForce: 4000
   jointProjectionDistance: 0.05
   jointProjectionAngle: 5
-  jointBreakForce: 10000
+  jointBreakForce: 15000
   jointBreakTorque: 2500
   grabPoint: {fileID: 5915882192294184074}
   grabAnchor: {fileID: 4280824616457929252}
@@ -256,9 +257,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isGrabbing: 0
   movementSpeedNormal: 10
-  rotationSpeed: 4
-  grabRotationSpeedMultiplier: 1
-  movementLerpSpeed: 0.15
+  rotationSpeed: 16
+  grabRotationSpeedMultiplier: 0.6
+  movementLerpSpeed: 0.3
+  dashDistance: 3
   dashClipDuration: 0.25
   dashCooldown: 1
   playerRb: {fileID: 7950293537792215194}
@@ -416,7 +418,6 @@ MonoBehaviour:
     clavicleWeight: 0.6
     clavicleMaxAngle: 40
     elbowHint: {x: 2, y: -1, z: -1.5}
-    grip: {x: 1.05, y: 1.4, z: -0.55}
     handEuler: {x: 0, y: 0, z: 0}
     solvedClavicle: {x: 0, y: 0, z: 0, w: 0}
     solvedUpperArm: {x: 0, y: 0, z: 0, w: 0}
@@ -430,20 +431,13 @@ MonoBehaviour:
     clavicleWeight: 0.6
     clavicleMaxAngle: 40
     elbowHint: {x: -2, y: -1, z: -1.5}
-    grip: {x: -1.05, y: 1.4, z: -0.55}
     handEuler: {x: 0, y: 0, z: 0}
     solvedClavicle: {x: 0, y: 0, z: 0, w: 0}
     solvedUpperArm: {x: 0, y: 0, z: 0, w: 0}
     solvedForearm: {x: 0, y: 0, z: 0, w: 0}
     solvedHand: {x: 0, y: 0, z: 0, w: 0}
-  spine:
-  - {fileID: 2650772402937660580}
-  - {fileID: 995933532778859053}
-  - {fileID: 1832454107154037312}
-  - {fileID: 3018833141593449506}
-  spineStabilize: 0
-  carryLean: 0
-  throwTorsoWeight: 0.25
+  chest: {fileID: 995933532778859053}
+  runLean: 18
   maxWeight: 1
   blendTime: 0.15
   matchHandRotation: 0
@@ -460,7 +454,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54d78211c45d84654bb10dc090808e6a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerControlSchemeKeeper
---- !u!114 &1186485225665175866
+--- !u!114 &1349228518479837567
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -469,16 +463,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1229066062301933466}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8cb67923e678c433085856745c8868dc, type: 3}
+  m_Script: {fileID: 11500000, guid: 8791851e891624029b785aa813e7219c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerFootsteps
-  stepSound: Footstep Annie
-  animator: {fileID: 8419963158125343318}
-  body: {fileID: 7950293537792215194}
-  footfalls:
-  - 0
-  - 0.47
-  airborneFallSpeed: 2
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerSmoothing
 --- !u!1 &3680380005099149856
 GameObject:
   m_ObjectHideFlags: 0
@@ -5791,6 +5778,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5111001480985297122, guid: b2c53a8ff535941e6bd71e77b1c29ea1,
+        type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: b2c53a8ff535941e6bd71e77b1c29ea1,
         type: 3}
       propertyPath: m_Name
@@ -5857,12 +5849,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!4 &1832454107154037312 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 139568873787810691, guid: b2c53a8ff535941e6bd71e77b1c29ea1,
-    type: 3}
-  m_PrefabInstance: {fileID: 1765963470673402307}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1898977483039441278 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -9017486705853867843, guid: b2c53a8ff535941e6bd71e77b1c29ea1,
@@ -5875,21 +5861,9 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1765963470673402307}
   m_PrefabAsset: {fileID: 0}
---- !u!4 &2650772402937660580 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4343890200268627303, guid: b2c53a8ff535941e6bd71e77b1c29ea1,
-    type: 3}
-  m_PrefabInstance: {fileID: 1765963470673402307}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &2861166801529640751 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4554580028227931884, guid: b2c53a8ff535941e6bd71e77b1c29ea1,
-    type: 3}
-  m_PrefabInstance: {fileID: 1765963470673402307}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &3018833141593449506 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -5664126638672609823, guid: b2c53a8ff535941e6bd71e77b1c29ea1,
     type: 3}
   m_PrefabInstance: {fileID: 1765963470673402307}
   m_PrefabAsset: {fileID: 0}

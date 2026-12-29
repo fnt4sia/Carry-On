@@ -18,17 +18,17 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: AIRPORT.002
-    second: {fileID: 2100000, guid: aad2d24cbd2eb442abe4140064f89446, type: 2}
+    second: {fileID: 2100000, guid: a3a63bc43cfe94dc2ad70483548a0a28, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: AIRPORT.005
-    second: {fileID: 2100000, guid: 3c229844219d840dea45f578dcd19f1f, type: 2}
+    second: {fileID: 2100000, guid: a3a63bc43cfe94dc2ad70483548a0a28, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: AIRPORT.006
-    second: {fileID: 2100000, guid: e7c85e9278ae14eff9c5bfd15466e77e, type: 2}
+    second: {fileID: 2100000, guid: 074a41897c6a24545a43027d0a6de43d, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -38,17 +38,17 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: AIRPORT.013
-    second: {fileID: 2100000, guid: 0d5afde9525a346b49654a33e81e8e11, type: 2}
+    second: {fileID: 2100000, guid: 074a41897c6a24545a43027d0a6de43d, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: AIRPORT.014
-    second: {fileID: 2100000, guid: 7e49ea6c4afa542a092fd53585d866f3, type: 2}
+    second: {fileID: 2100000, guid: a3a63bc43cfe94dc2ad70483548a0a28, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: AIRPORTmetal
-    second: {fileID: 2100000, guid: a36699ff0224e410f99e9d96d304d59a, type: 2}
+    second: {fileID: 2100000, guid: 074a41897c6a24545a43027d0a6de43d, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -58,7 +58,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Group 291
-    second: {fileID: 2100000, guid: c0e18d6f469424648a69aaa8c8c0a27e, type: 2}
+    second: {fileID: 2100000, guid: 613ed956262084592a71c2f806c30d93, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -78,42 +78,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: istockphoto-1301612459-612x612
-    second: {fileID: 2100000, guid: 3f2fa88af250348ba88ba4d034f76b30, type: 2}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: Group 291
-    second: {fileID: 2800000, guid: 1c4f5a8b16b704821b350b8448f256a8, type: 3}
+    second: {fileID: 2100000, guid: 613ed956262084592a71c2f806c30d93, type: 2}
   - first:
       type: UnityEngine:Texture2D
       assembly: UnityEngine.CoreModule
       name: Pillar
     second: {fileID: 2800000, guid: 79a80f70552dd4f24b4f9ed788a4f7f8, type: 3}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: carry on color palate
-    second: {fileID: 2800000, guid: bf224a64bd9a14e9281b171d68cae538, type: 3}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: carry on color palate2
-    second: {fileID: 2800000, guid: 31ff9d08042fa433d92020f11202572e, type: 3}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: carry on color palate3
-    second: {fileID: 2800000, guid: 0b616a4ebccc24b72a47baaab36d3936, type: 3}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: istockphoto-1301612459-612x612
-    second: {fileID: 2800000, guid: fb36bdb1832c140c9b313855d03e2c3d, type: 3}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: ubin
-    second: {fileID: 2800000, guid: 2130ff09c5e32427d8b87fb5b11742e1, type: 3}
   materials:
     materialImportMode: 2
     materialName: 0

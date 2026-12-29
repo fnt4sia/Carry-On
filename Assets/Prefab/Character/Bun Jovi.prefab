@@ -17,7 +17,7 @@ GameObject:
   - component: {fileID: 4162292888691371071}
   - component: {fileID: 6361054960280151450}
   - component: {fileID: 4700607472521410003}
-  - component: {fileID: 3170193381075476780}
+  - component: {fileID: 4012042777200367449}
   m_Layer: 7
   m_Name: Bun Jovi
   m_TagString: Player
@@ -110,13 +110,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   grabRadius: 1.4
-  grabAlignDuration: 1.25
+  grabAlignDuration: 0.6
   throwMinHoldTime: 0.15
   throwMaxHoldTime: 1.5
-  throwMinForce: 200
-  throwMaxForce: 800
-  throwMinUpForce: 100
-  throwMaxUpForce: 400
+  throwMinDistance: 5
+  throwMaxDistance: 50
+  throwMinRise: 3.3
+  throwMaxRise: 13.3
+  liftTime: 0.3
   bridgeWidth: 2
   bridgeHeight: 2
   bridgeYOffset: 1
@@ -132,7 +133,7 @@ MonoBehaviour:
   jointAngularMaximumForce: 4000
   jointProjectionDistance: 0.05
   jointProjectionAngle: 5
-  jointBreakForce: 10000
+  jointBreakForce: 15000
   jointBreakTorque: 2500
   grabPoint: {fileID: 5915882192294184074}
   grabAnchor: {fileID: 4280824616457929252}
@@ -165,9 +166,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isGrabbing: 0
   movementSpeedNormal: 10
-  rotationSpeed: 4
-  grabRotationSpeedMultiplier: 1
-  movementLerpSpeed: 0.15
+  rotationSpeed: 16
+  grabRotationSpeedMultiplier: 0.6
+  movementLerpSpeed: 0.3
+  dashDistance: 3
   dashClipDuration: 0.25
   dashCooldown: 1
   playerRb: {fileID: 7950293537792215194}
@@ -325,7 +327,6 @@ MonoBehaviour:
     clavicleWeight: 0.6
     clavicleMaxAngle: 40
     elbowHint: {x: 2, y: -1, z: -1.5}
-    grip: {x: 1.05, y: 1.4, z: -0.55}
     handEuler: {x: 0, y: 0, z: 0}
     solvedClavicle: {x: 0, y: 0, z: 0, w: 0}
     solvedUpperArm: {x: 0, y: 0, z: 0, w: 0}
@@ -339,20 +340,13 @@ MonoBehaviour:
     clavicleWeight: 0.6
     clavicleMaxAngle: 40
     elbowHint: {x: -2, y: -1, z: -1.5}
-    grip: {x: -1.05, y: 1.4, z: -0.55}
     handEuler: {x: 0, y: 0, z: 0}
     solvedClavicle: {x: 0, y: 0, z: 0, w: 0}
     solvedUpperArm: {x: 0, y: 0, z: 0, w: 0}
     solvedForearm: {x: 0, y: 0, z: 0, w: 0}
     solvedHand: {x: 0, y: 0, z: 0, w: 0}
-  spine:
-  - {fileID: 7789737007952509215}
-  - {fileID: 5488057109850286853}
-  - {fileID: 1861021036434903434}
-  - {fileID: 5356811057944026834}
-  spineStabilize: 0
-  carryLean: 0
-  throwTorsoWeight: 0.25
+  chest: {fileID: 5488057109850286853}
+  runLean: 18
   maxWeight: 1
   blendTime: 0.15
   matchHandRotation: 0
@@ -369,7 +363,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54d78211c45d84654bb10dc090808e6a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerControlSchemeKeeper
---- !u!114 &3170193381075476780
+--- !u!114 &4012042777200367449
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -378,16 +372,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1229066062301933466}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8cb67923e678c433085856745c8868dc, type: 3}
+  m_Script: {fileID: 11500000, guid: 8791851e891624029b785aa813e7219c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerFootsteps
-  stepSound: Footstep Bun Jovi
-  animator: {fileID: 7768913801487479366}
-  body: {fileID: 7950293537792215194}
-  footfalls:
-  - 0
-  - 0.47
-  airborneFallSpeed: 2
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerSmoothing
 --- !u!1 &3680380005099149856
 GameObject:
   m_ObjectHideFlags: 0
@@ -5796,6 +5783,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Model
       objectReference: {fileID: 0}
+    - target: {fileID: 6416347738926491163, guid: 9f822aed820774e73bebd323e96cb514,
+        type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -5808,12 +5800,6 @@ PrefabInstance:
 --- !u!4 &1460055302388359361 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4388018803899670391, guid: 9f822aed820774e73bebd323e96cb514,
-    type: 3}
-  m_PrefabInstance: {fileID: 2929159817448931254}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &1861021036434903434 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 3563996093490359868, guid: 9f822aed820774e73bebd323e96cb514,
     type: 3}
   m_PrefabInstance: {fileID: 2929159817448931254}
   m_PrefabAsset: {fileID: 0}
@@ -5881,12 +5867,6 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 2929159817448931254}
   m_PrefabAsset: {fileID: 0}
---- !u!4 &5356811057944026834 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -2093821900784967324, guid: 9f822aed820774e73bebd323e96cb514,
-    type: 3}
-  m_PrefabInstance: {fileID: 2929159817448931254}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &5488057109850286853 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7246020808987563187, guid: 9f822aed820774e73bebd323e96cb514,
@@ -5902,12 +5882,6 @@ Transform:
 --- !u!4 &7017741905517774779 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5314933936649320461, guid: 9f822aed820774e73bebd323e96cb514,
-    type: 3}
-  m_PrefabInstance: {fileID: 2929159817448931254}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &7789737007952509215 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -4270322993271601495, guid: 9f822aed820774e73bebd323e96cb514,
     type: 3}
   m_PrefabInstance: {fileID: 2929159817448931254}
   m_PrefabAsset: {fileID: 0}

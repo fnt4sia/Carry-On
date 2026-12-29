@@ -31,7 +31,7 @@ public static class RoundScoreContext
         return true;
     }
 
-    // Score that isn't a bag — a dispatch gate's time bonus, say. Counts no delivery.
+    // Score that isn't a delivery. Counts no delivery.
     public static bool TryApplyScore(int scoreDelta)
     {
         if (Active == null)

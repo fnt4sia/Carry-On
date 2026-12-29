@@ -10,7 +10,8 @@ inside the prefab; it subscribes to the scene `GameManager` and stores no level 
 | `ScoreChanged` | update score text |
 | `TimeChanged` | update `m:ss` timer |
 | `CountdownChanged` | dim and show 3–2–1 |
-| `RoundStarted` | reveal and animate timer and score |
+| (opening shot) | nothing on screen: the order cards and the world UI (station signs, gate numbers, player pins) wait for the countdown |
+| `RoundStarted` | reveal and animate timer and score (the order cards follow the gate, [below](#order-cards)) |
 | `PauseChanged` | show pause panel, select Resume |
 | `RoundEnded(GameResult)` | play the result sequence |
 
@@ -45,6 +46,58 @@ counter-clockwise.
 Buttons call the `SceneLoader` API. `Next` (labelled CONTINUE) always returns to stage select
 (18 Oct 2026, Fitra's call), where the map shows what the round unlocked. `nextLevel` still
 drives that unlock and the map's routes, but no button loads it.
+
+## Order cards
+
+**Scripts:** `Game/UI/OrderPanel.cs` (the row), `Game/UI/OrderCard.cs` (one card) ·
+**Prefab:** `Prefab/UI/Order Card.prefab`, placed eight times under `GameHUD/Orders` ·
+**Art:** `UI/Gameplay/LuggageList/` (frames), `UI/Gameplay/ItemStationIcon/` (icons). Real art since
+27 Dec 2026; restyle the prefab, not the eight copies.
+
+```text
+Orders               top-left: anchor + pivot (0, 1) at (24, 0), 1840 × 230, HorizontalLayoutGroup, spacing 0
+└── Order Card 1–8   the slot: authored inactive, 210 tall, only a LayoutElement width that OrderCard drives
+    └── Monitor      moves freely in the slot. 169 wide plain, 221 with ingredients; VerticalLayoutGroup
+        ├── Background   Monitor_Body, Sliced, stretched, ignores layout
+        ├── Pole         Monitor_Pole, Sliced, runs 60 past the top of the screen so a drop never bares its end
+        ├── Content      Item Frame (Item Icon) + Ingredients (grid, 2 rows: Tag, Wrapper)
+        ├── Timer Track  TimebarFrame, Sliced ── Fill Area ── Fill (green; OrderCard drains its right anchor)
+        └── Gate Tab     Gate Tab.prefab, shared with the gate signs: "GATE" + the number, hangs 34 off the monitor's left edge
+```
+
+- **The card is as wide as its content.** With no ingredients the `Ingredients` object is off and the
+  monitor closes up around the item. The monitor image sits on its own `Background` child because an
+  `Image` on the layout object reports its slice borders as a preferred width and holds the card
+  open. The slot's `LayoutElement` has flexible width 0, or cards stretch to fill the row.
+- **The monitor texture is two sprites.** Its pole is in the middle, where a 9-slice stretches, so
+  `Monitor_Body` is sliced and `Monitor_Pole` is drawn over it. The pole's foot left in the body
+  hides behind the pole up to about 380 wide.
+- **Which icon.** The big one is the item as the gate wants it: `OrderCard.itemIcons` holds plain,
+  tagged, wrapped and both, per `ItemType`. A new item type needs an entry there.
+  `TaggedLuggage_Icon(1)` is the tagged **box**, despite its name.
+- **Which ingredients.** Tag shows when that order wants a VIP tag (`Order.NeedsTag`), wrapper when it
+  wants the item wrapped (`Order.NeedsWrap`), so all kinds mix in one row.
+- The gate tab always shows, even with one gate.
+
+**Motion** (27 Dec 2026), all in `OrderCard`, tuned on the prefab under *Motion* and *Running Out*:
+
+| When | What it does |
+|---|---|
+| order arrives | the monitor drops from above the screen, overshoots about 23 and settles (0.45 s) while its slot opens |
+| order filled | goes straight back up (0.25 s) |
+| order runs out | a sideways shake, then it's pulled back up |
+| under 25% time left | the bar turns red and the monitor sways ±1.5° from its pole |
+| any card leaves | its slot closes and the cards after it slide over |
+
+A layout group overwrites its children's positions, so the group places the *slot* and the monitor moves
+inside it. The gap between cards is part of the slot (`gapAfter`), so it closes too. Cards run on scaled
+time: pause and the round's end freeze them.
+
+`OrderPanel` finds every `DeliveryGate` in `Start` and sorts them by `number`. On any gate's
+`OrdersChanged` it tells the cards of gone orders to leave and gives each new order a free card: Gate 1's
+orders first, then Gate 2's, each oldest first. An order keeps its card until it's gone. Eight cards with
+ingredients just fit across 1920. One gate at the default `maxOrders` of 5 fits; two gates need a max of 4.
+It warns if there are more orders than cards. In a scene with no gate (the menu) it stays empty.
 
 ## The stage end card
 **Art:** `Assets/UI/StageEnd/`. Authored under `GameHUD/Stage End`.
@@ -87,7 +140,11 @@ Level-derived text (`displayName`, `flightCode`, `previewImage`, round length, s
 is filled in `SyncCurrentState` at `Start`. Only the score is filled from `GameResult` when the
 round ends.
 
-The sequence: Time's Up scale-in → card slides down from `+Screen.height` → Score Row → Time Row
+**The round's UI goes first** (29 Dec 2026): `PlayResultsSequence` hides the timer, score and order cards,
+and `WorldUIOverlayCamera.Hide` stops drawing everything on the `WorldUI` layer (station signs and bars,
+player pins, gate numbers). Time's Up shrinks away before the card comes in, so only the card is left.
+
+The sequence: Time's Up scale-in, then out → card slides down from `+Screen.height` → Score Row → Time Row
 (each fades in on its `CanvasGroup`) → earned stars one at a time with `Sfx.Star` → `Sfx.Stamp` and
 the Approved stamp if at least one star → Next, selected for gamepad.
 

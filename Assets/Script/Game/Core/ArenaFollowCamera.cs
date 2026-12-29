@@ -62,6 +62,7 @@ public class ArenaFollowCamera : MonoBehaviour
     public float ScreenShift { get; set; }
 
     private Camera cam;
+    private float fieldOfView; // the normal one: CameraIntro zooms, and the framing must not make up for it
     private Vector3 pivot;
     private Vector3 pivotVelocity;
     private float distance;
@@ -71,6 +72,7 @@ public class ArenaFollowCamera : MonoBehaviour
     private void Awake()
     {
         cam = GetComponent<Camera>();
+        fieldOfView = cam.fieldOfView;
         distance = minDistance;
     }
 
@@ -106,7 +108,7 @@ public class ArenaFollowCamera : MonoBehaviour
             // camera left by that moves the group the same share right on screen.
             Vector3 right = transform.right;
             right.y = 0f;
-            float halfWidth = distance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
+            float halfWidth = distance * Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
             targetPivot -= right.normalized * (ScreenShift * halfWidth);
         }
 
@@ -184,7 +186,7 @@ public class ArenaFollowCamera : MonoBehaviour
     /// </summary>
     private float GetFitDistance(Vector3 target)
     {
-        float tanVertical = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        float tanVertical = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
         float tanHorizontal = tanVertical * cam.aspect;
         Quaternion toCameraSpace = Quaternion.Inverse(transform.rotation);
         float required = 0f;

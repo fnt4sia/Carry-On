@@ -1,17 +1,16 @@
 using UnityEngine;
 
-// Pins the hands onto the carried luggage so they track it instead of holding a fixed
-// carry pose. Unity's built-in OnAnimatorIK needs a Humanoid avatar and this rig is
-// Generic with no avatar, so the two-bone solve is done here.
+// Closes the last gap between the hands and the carried item. The pose itself is a clip: the
+// controller's Carry state while holding, the wind-up while a throw charges. This only corrects it to
+// the size of the item and the bounce of the run. Unity's built-in OnAnimatorIK needs a Humanoid
+// avatar and this rig is Generic with no avatar, so the two-bone solve is done here.
 //
-// Only the upper arm and forearm are written. The Rigify twist bones that sit between
-// them (DEF-upper_arm.R.001, DEF-forearm.R.001) are children, so they inherit the
-// correction and stay valid without being touched.
+// Only the clavicle, upper arm, forearm and hand are written. The Rigify twist bones that sit between
+// them (DEF-upper_arm.R.001, DEF-forearm.R.001) are children, so they inherit the correction and stay
+// valid without being touched.
 //
-// The grip is usually outside the arm's reach (Annie's arm is 0.763 against a case parked
-// ~1.7 from her shoulder), so the target is clamped onto the arm's reach sphere: the hands
-// reach toward the case with the elbow still slightly bent, without ever landing on it.
-// See maxReach.
+// PlayerGrab says where each wrist belongs (HoldPose). When that is beyond the arm, the target is
+// clamped onto the arm's reach, with the elbow still slightly bent. See maxReach.
 public class PlayerHandIK : MonoBehaviour
 {
     [System.Serializable]
@@ -31,9 +30,6 @@ public class PlayerHandIK : MonoBehaviour
         [Tooltip("Elbow hint, in player-local space. Decides which way the elbow bends.")]
         public Vector3 elbowHint = new(2f, -1f, -1.5f);
 
-        [Tooltip("Where this hand grips, in luggage-local space (before the luggage's own scale).")]
-        public Vector3 grip = new(0.65f, 1.2f, -0.62f);
-
         [Tooltip("Hand rotation relative to the luggage.")]
         public Vector3 handEuler;
 
@@ -47,24 +43,12 @@ public class PlayerHandIK : MonoBehaviour
     [SerializeField] private Arm rightArm = new();
     [SerializeField] private Arm leftArm = new();
 
-    [Header("Torso assist")]
-    [Tooltip("Spine bones ordered root first (DEF-spine .. DEF-spine.003). The arms alone " +
-             "cannot cover the 0.43 of vertical shoulder bob in the walk cycle while the case " +
-             "is pinned in world space, so the torso has to give them some slack.")]
-    [SerializeField] private Transform[] spine;
-
-    [Tooltip("Holds the chest square to the case instead of letting the walk swing it. " +
-             "Halves the worst walk error on its own.")]
-    [SerializeField, Range(0f, 1f)] private float spineStabilize;
-
-    [Tooltip("Degrees of forward lean spread across the spine while carrying. Buys reach so " +
-             "the arms are not at full extension, which is what leaves slack for the bob.")]
-    [SerializeField, Range(0f, 60f)] private float carryLean;
-
-    [Tooltip("How much of the torso assist survives while a throw is being charged. The " +
-             "wind-up lives almost entirely in the spine, so holding the carry pose at full " +
-             "strength would erase it. The arms stay pinned to the case either way.")]
-    [SerializeField, Range(0f, 1f)] private float throwTorsoWeight = 0.25f;
+    [Header("Running lean")]
+    [Tooltip("DEF-spine.001: the chest and everything above it, not the hips.")]
+    [SerializeField] private Transform chest;
+    [Tooltip("Degrees the chest tips forward while running with an item. The jog leans back, which " +
+             "pulls the hands off whatever they are holding.")]
+    [SerializeField, Range(0f, 40f)] private float runLean = 18f;
 
     [Header("Blend")]
     [SerializeField, Range(0f, 1f)] private float maxWeight = 1f;
@@ -77,99 +61,51 @@ public class PlayerHandIK : MonoBehaviour
              "instead of locking straight at a point it can never touch.")]
     [SerializeField, Range(0.5f, 1f)] private float maxReach = 0.95f;
 
+    private PlayerMovement playerMovement;
     private float weight;
-    private float torsoWeight = 1f;
+    private float leanWeight;
     private bool hasSolvedPose;
-    private Quaternion[] restSpine;
 
     private void Reset() => playerGrab = GetComponent<PlayerGrab>();
 
     private void Awake()
     {
         if (playerGrab == null) playerGrab = GetComponent<PlayerGrab>();
-        CaptureRestSpine();
-    }
-
-    // Awake runs before the Animator's first write, so the bones still hold the pose the
-    // prefab was authored in. That is the pose the chest is stabilised back toward.
-    // Public because an editor preview has to call it before it samples a clip, otherwise
-    // the lazy capture below would latch onto whatever frame happened to be sampled first.
-    public void CaptureRestSpine()
-    {
-        if (spine == null) { restSpine = null; return; }
-        restSpine = new Quaternion[spine.Length];
-        for (int i = 0; i < spine.Length; i++)
-            restSpine[i] = spine[i] != null ? spine[i].localRotation : Quaternion.identity;
+        playerMovement = GetComponent<PlayerMovement>();
     }
 
     // LateUpdate, so this runs after the Animator has written the clip's pose.
     private void LateUpdate()
     {
-        Luggage held = playerGrab != null ? playerGrab.GetHeldLuggage() : null;
-        weight = Mathf.MoveTowards(weight, held != null ? maxWeight : 0f, Time.deltaTime / blendTime);
+        Luggage held = playerGrab.GetHeldLuggage();
+        float step = Time.deltaTime / blendTime;
+        weight = Mathf.MoveTowards(weight, held != null ? maxWeight : 0f, step);
+        leanWeight = Mathf.MoveTowards(leanWeight, held != null && playerMovement.IsMoving ? 1f : 0f, step);
 
-        bool charging = playerGrab != null && playerGrab.IsChargingThrow;
-        torsoWeight = Mathf.MoveTowards(torsoWeight, charging ? throwTorsoWeight : 1f, Time.deltaTime / blendTime);
+        // The lean runs first: it moves the shoulders the arms are solved from.
+        if (chest != null && leanWeight > 0f)
+            chest.Rotate(transform.right, runLean * leanWeight, Space.World);
 
-        Apply(held != null ? held.transform : null, weight);
-    }
-
-    // Public so an editor preview can pose the arms without entering play mode.
-    public void Apply(Transform luggage, float blendWeight)
-    {
-        if (blendWeight <= 0f)
+        if (weight <= 0f)
         {
             hasSolvedPose = false;
-            return;
         }
-
-        // The torso runs first either way, so the release eases out of the lean instead of
-        // snapping upright the frame the case leaves the hands.
-        ApplyTorso(blendWeight);
-
-        if (luggage != null)
+        else if (held != null)
         {
-            SolveArm(rightArm, luggage, blendWeight);
-            SolveArm(leftArm, luggage, blendWeight);
+            SolveArm(rightArm, playerGrab.GetWristTarget(right: true), held.transform, weight);
+            SolveArm(leftArm, playerGrab.GetWristTarget(right: false), held.transform, weight);
             hasSolvedPose = true;
         }
         else if (hasSolvedPose)
         {
             // Just released. Ease the last solved pose back into the animation rather than
             // keep tracking the luggage, which is now flying away from the hand.
-            ReleaseArm(rightArm, blendWeight);
-            ReleaseArm(leftArm, blendWeight);
+            ReleaseArm(rightArm, weight);
+            ReleaseArm(leftArm, weight);
         }
     }
 
-    // Squares the chest to the case and leans it in. Both are scaled by the carry blend so
-    // they fade with the grab rather than popping.
-    private void ApplyTorso(float blendWeight)
-    {
-        if (spine == null || spine.Length == 0) return;
-        if (restSpine == null || restSpine.Length != spine.Length) CaptureRestSpine();
-
-        blendWeight *= torsoWeight;
-
-        if (spineStabilize > 0f)
-        {
-            float t = spineStabilize * blendWeight;
-            for (int i = 0; i < spine.Length; i++)
-                if (spine[i] != null)
-                    spine[i].localRotation = Quaternion.Slerp(spine[i].localRotation, restSpine[i], t);
-        }
-
-        if (carryLean > 0f)
-        {
-            // Spread over the whole chain so it curves rather than hinging at one joint.
-            // Root first: each Rotate carries its children with it and the next one adds to that.
-            float step = carryLean * blendWeight / spine.Length;
-            foreach (Transform s in spine)
-                if (s != null) s.Rotate(transform.right, step, Space.World);
-        }
-    }
-
-    private void SolveArm(Arm arm, Transform luggage, float blendWeight)
+    private void SolveArm(Arm arm, Vector3 target, Transform luggage, float blendWeight)
     {
         if (arm.upperArm == null || arm.forearm == null || arm.hand == null) return;
 
@@ -178,15 +114,11 @@ public class PlayerHandIK : MonoBehaviour
         Quaternion animatedForearm = arm.forearm.localRotation;
         Quaternion animatedHand = arm.hand.localRotation;
 
-        Vector3 target = luggage.TransformPoint(arm.grip);
-
-        // Swing the clavicle partway toward the target first. The walk clip carries the
-        // shoulder up to 0.59 away from where the case is pinned, which is more than the
-        // 0.76 arm can cover on its own.
+        // Swing the clavicle partway toward the target first, which buys the arm extra reach.
         SwingClavicle(arm, target);
 
         // Measured after the clavicle swing, since that is what buys the extra reach.
-        // The grip usually sits beyond what the arm can span, so pull the target back
+        // At some points of the run the target is beyond what the arm can span, so pull it back
         // onto the reach sphere: the hand reaches toward the case with the elbow still
         // bent, instead of the solve locking the arm straight at an untouchable point.
         float armLength = Vector3.Distance(arm.upperArm.position, arm.forearm.position)

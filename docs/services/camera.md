@@ -1,7 +1,7 @@
 # Camera
 
 **Scripts:** `Game/Core/ArenaCamera.cs`, `ArenaFollowCamera.cs`, `MultiplayerCamera.cs`,
-`WorldUIOverlayCamera.cs`
+`WorldUIOverlayCamera.cs`, `CameraIntro.cs`
 **Prefab:** `Assets/Prefab/Manager/Main Camera.prefab`
 
 There are three camera behaviours, and which one a scene uses is a **scene override on the Main
@@ -27,6 +27,23 @@ frustum — moving any of them means re-checking the framing.
 
 **In `Level1` and `Level2` it is present but disabled** — it is the other half of the camera A/B
 described below. Its authored pose is untouched, so re-enabling it restores the shot exactly.
+
+## CameraIntro — the opening shot
+Every level opens zoomed out: once the loading clouds clear, the field of view eases back to the
+camera's normal one, and only then does the 3-2-1 start (29 Dec 2026). The level runs during it, so
+belts move, but no bag drops until "GO". No UI shows until the 3, station signs and gate numbers included.
+
+`CameraIntro` sits on `GameManager.prefab`, so its two numbers cover every level:
+- `extraFieldOfView` (15): degrees added at the start. More is further out.
+- `zoomTime` (5): seconds the zoom takes.
+
+It only touches the field of view, never the position, so it works with any camera rig.
+`ArenaFollowCamera` frames with the field of view it read in `Awake`; reading it live would make the
+rig dolly in to make up for the zoom. `GameManager` calls `ZoomOut` before it waits for the loading
+screen, so nothing depends on which `Start` runs first.
+
+An orbiting shot was tried the same day and dropped (Fitra).
+Clear `GameManager.cameraIntro` for a level that shouldn't have one.
 
 ## ArenaFollowCamera — the Moving Out-style shot (Level1, Level2)
 `ArenaFollowCamera` tracks the players' midpoint and dollies back along its own view axis as they

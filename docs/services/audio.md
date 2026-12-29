@@ -1,6 +1,6 @@
 # Audio
 
-**Scripts:** `Game/Core/{AudioManager, Sfx, LoopingSound}.cs`, `Game/Player/PlayerFootsteps.cs`,
+**Scripts:** `Game/Core/{AudioManager, Sfx, LoopingSound}.cs`,
 `MainMenu/MenuAnnouncements.cs`, the pass sound in `Game/World/AmbientTrafficSpawner.cs`, and the
 transition fade in `Game/Services/SceneLoader.cs` — **Prefab:** `Prefab/Manager/AudioManager.prefab`
 holds the sound list; `Resources/Runtime/AudioManager.prefab` is its no-override variant that boots it.
@@ -24,9 +24,17 @@ stopping: the component's ⋮ menu → *Copy Component*; after stopping: select
 `Prefab/Manager/AudioManager.prefab` → *Paste Component Values*.
 
 **Volume can only turn a sound down** (Unity caps an AudioSource at 1). A clip that is still too
-quiet at 1 needs a louder export, not a bigger number. The October 2026 starting values were
-level-matched from measured loudness: the four footsteps against the quietest (Step 3), the djapf
-menu track down to the old menu track's level (0.27), the announcement down to its chimes (0.12).
+quiet at 1 needs a louder file, not a bigger number. The October 2026 starting values were
+level-matched from measured loudness: the djapf menu track down to the old menu track's level (0.27),
+the announcement down to its chimes (0.12).
+
+**Five clips were made louder in place** (28 Dec 2026), because they were lost under the music even at 1:
+the throw release (+20 dB), the button click (+10 dB) and the three glass hits (+4.5, +7, +18.5 dB, now as loud as the ground hits). A new export of one of
+these replaces the boost, so ask the sound designer for the louder level or measure it again. The same day
+Start went to 0.4 and the throw charge to 0.6.
+
+**A hit counts as glass by name:** `Luggage` plays the window sounds when the collider's or its body's
+name contains "window" or "glass". The gate booth's panes are called `Glass Wall n` for that.
 
 ## Methods
 
@@ -42,11 +50,11 @@ menu track down to the old menu track's level (0.27), the announcement down to i
 
 A missing ID warns once instead of failing silently. Code uses `Sfx` constants, never raw strings;
 `Sfx.LuggageCollision` builds the tiered collision ID in one place. Components that need a sound
-picked per prefab or per scene (a loop, a character's step, a traffic group's pass) take the row
+picked per prefab or per scene (a loop, a traffic group's pass) take the row
 name as a serialized string instead.
 
 **Every row must be asked for** by an `Sfx` constant, one of the two music fields, or a sound field
-on a component (`LoopingSound.sound`, `PlayerFootsteps.stepSound`, a traffic group's `passSound` —
+on a component (`LoopingSound.sound`, a traffic group's `passSound` —
 the AmbientTraffic one is a prefab override in MainMenu). A row nothing asks for is dead; delete
 it. When adding audio: file into the folder below, add a row, then a constant or a component field.
 
@@ -59,10 +67,9 @@ it. When adding audio: file into the folder below, add a row, then a constant or
 | Gameplay Music | `GameManager` after the countdown | levels |
 | Button Select | `MainMenuManager`, `GameHUD` button handlers | menu, pause, end card |
 | Player Join | `PlayerSystem.JoinPlayer`, the single join entry point | lobby |
-| Stamp, Star, wrong | `LevelTicket`, `MapController`, `GameHUD`, `MainMenuManager`, `DispatchGate` | all three |
-| Start, Time's Up, Score | `GameManager`, `DispatchGate` | levels |
+| Stamp, Star, wrong | `LevelTicket`, `MapController`, `GameHUD`, `MainMenuManager`, `DeliveryGate` | all three |
+| Start, Time's Up, Score | `GameManager` | levels |
 | Player Dash, Throw buildup/throwonly | `PlayerMovement`, `PlayerGrab` | levels |
-| Footstep Annie / Bun Jovi / Scannor / ZipZub | `PlayerFootsteps` on each character prefab | levels |
 | ground/window Luggage Collision 1–3 | `Luggage` | levels, menu belt |
 | Conveyor Hum | `LoopingSound` on MainMenu's `FullsetConveyor` (trial: menu only) | menu |
 | Announcement Bell → Announcement → Announcement Bell End | `MenuAnnouncements` (`Menu Announcements` object) | menu |
@@ -80,16 +87,16 @@ instead of the gameplay loop.
 **A scene change fades the music away, it never cuts or carries over.** The moment a transition
 starts, `SceneLoader` fades the music out over `musicFadeOut` (1.5 s: the clouds cover in 0.85 s,
 the plane is in by 1.5 s). Scene music then waits for `SceneLoader.IsLoading` to clear —
-the clouds fully parted — before fading in over 1 s; with no transition (the first scene, or Play
+the clouds fully parted. **Music starts at full volume, with no fade in** (Fitra, 29 Dec 2026); with no transition (the first scene, or Play
 pressed in a scene) it starts at once. Fades use unscaled time, so pause and the result screen
 don't freeze them — which is the whole reason the round-end fade works at all, since `EndRound`
 sets `timeScale` to 0 on the same frame.
 
 **The djapf menu track isn't cut to loop**: it plays at full level to its last sample, and that
 sample jumps 0.30 back to the first (normal sample-to-sample movement is 0.02), so a plain loop
-pops every 5:53. `menuMusicSeamFade` (2 s) dips the volume before the loop point and brings it
-back in 0.5 s. `unmastered looping.wav` (gameplay) is a real seamless loop and plays plainly; the
-mastered theme wasn't used for gameplay because it isn't. `stage select.mp3` starts and ends on silence, so it
+pops every 5:53. `menuMusicSeamFade` (2 s) dips the volume before the loop point; the
+track then starts again at full. `unmastered looping.wav` (gameplay) is a real seamless loop and plays plainly.
+It is the game's main theme: the mastered version was deleted on 29 Dec 2026 (Fitra). `stage select.mp3` starts and ends on silence, so it
 loops plainly (no seam fade). Set the seam fade to 0 if a loop-ready
 menu track arrives.
 
@@ -101,11 +108,6 @@ menu track arrives.
 - **`LoopingSound`** plays one row as a loop while its object is enabled, fading in and out
   (`fade`, 0.5 s; the sea uses 1 s) so a scene change never cuts it dead. It goes on the object that
   makes the sound, so each fullset or plane has exactly one.
-- **`PlayerFootsteps`** plays the character's step each time the jog loop passes a frame where a foot
-  lands. Measured on `AN_2-jog` (identical poses on all four characters): left foot down at 0.00 of
-  the loop, right at 0.47. So steps follow the legs — 3.5 a second, Scannor's 24 fps jog 2.8 — and
-  stop on idle, dash and falls faster than `airborneFallSpeed`. It reads the base-layer state
-  `Annie Move` (`AnimId.MoveState`), the jog's name in all four controllers.
 - **`MenuAnnouncements`** waits 15–20 s, plays the chime, starts the voice 2.8 s in (when the chime's
   tone is done), and the closing chime when the voice ends — pitch included, since pitch changes its
   length. Leaving the menu mid-announcement fades it out.
@@ -123,10 +125,10 @@ most clips play in more than one scene (`wrong` plays in all three).
 
 | Folder | Clips |
 |---|---|
-| `Music/` | djapf main-menu track, unmastered looping (gameplay); old: Main Menu, Carry On Main Theme Mastered |
+| `Music/` | djapf main-menu track, unmastered looping (the main theme, gameplay), stage select |
 | `SFX/UI/` | Click Button, Player Join, Stamp, Star, wrong; Player Join2*, Player Leave*, Pop Up Level*, UI collecting stars*; old: Button Select, Hover Button (button hover was tried and dropped, 21 Oct 2026) |
 | `SFX/Round/` | Start, Time's Up, Score |
-| `SFX/Player/` | Player Dash, Throw buildup, Throw throwonly, Gameplay Step 1–4; Gameplay Step 5* |
+| `SFX/Player/` | Player Dash, Throw buildup, Throw throwonly, old: Gameplay Step 1–5 (footsteps were removed on 28 Dec 2026: Fitra found they sound weird) |
 | `SFX/Luggage/` | ground/window Luggage Collision 1–3 |
 | `SFX/World/` | Conveyor, Plane idle — loops that belong to an object |
 | `SFX/Ambience/` | Bell Announcement Ring (+ end), Announcement low noise, Plane passing by long reverb delay, Sea Wind super LONG; Announcement*, Plane passing by long/medium/short*, Sea Wind* |

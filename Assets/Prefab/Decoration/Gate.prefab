@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 5032927974921201698}
   - component: {fileID: 3939546314608144929}
   - component: {fileID: 2547156305385599387}
-  - component: {fileID: 5168354681805055519}
   m_Layer: 0
   m_Name: Gate Point
   m_TagString: Untagged
@@ -113,19 +112,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &5168354681805055519
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 949006395301703850}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6c97e053cc9b05545b722cd72ccaec7d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  gateNumber: 1
 --- !u!1 &1730032955610374940
 GameObject:
   m_ObjectHideFlags: 0

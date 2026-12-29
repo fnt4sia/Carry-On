@@ -1,9 +1,9 @@
 # Carry On — technical documentation
 
 Carry On is a chaotic 1–4 player local co-op airport baggage-handling game by Unbounded Souls.
-The loop: a belt drops luggage into a pile, players dig out the colours the departing flight wants
-(wrapping them first when a line asks for it) and carry them to the gate, then earn a score and up
-to three stars.
+The loop (reset 16 Dec 2026): a belt drops luggage and boxes into a pile, orders for one item each
+queue in the top-left, and players carry or throw the ordered item into the gate before its timer
+runs out, then earn a score and up to three stars.
 
 The docs are organised by **where a thing lives**: one file per scene for that scene's UI and
 setup, one per mechanic for gameplay, one per persistent service, plus a few cross-cutting ones.
@@ -29,10 +29,10 @@ appending.
 |---|---|
 | [Player](mechanics/player.md) | joining, spawning, movement, dash, grab / carry / throw, hand IK |
 | [Animator](mechanics/animator.md) | the character graph: clips per body, base and upper-body layers, the mask, the dash clip, the lobby-only rare idle |
-| [Luggage](mechanics/luggage.md) | colour, wrapping, spawn pacing, pooling, the pile, what was removed |
+| [Luggage](mechanics/luggage.md) | the two items (luggage, box), spawn pacing, pooling, the pile, what was removed |
 | [Conveyors](mechanics/conveyors.md) | belt steering, straight and turn pieces, seam rules, the two-collider design, the belt shader |
-| [Stations](mechanics/stations.md) | wrapper lifecycle, manual crank, placement, output clearance |
-| [Delivery and scoring](mechanics/delivery-and-scoring.md) | gates, scoring priority, round flow, results |
+| [Stations](mechanics/stations.md) | station, input station and material: the E / hold-E flow, the structure, how to add one |
+| [Delivery and scoring](mechanics/delivery-and-scoring.md) | Overcooked-style orders, the gate trigger, scoring, round flow, results |
 | [Hazards](mechanics/hazards.md) | pressure plates, levers, gateways, sliding panels, elevators, rotating platforms, one-way doors, water — out of the loop on `redesign` |
 
 ## Services
@@ -78,7 +78,7 @@ Assets/
     Editor/          level validator (editor-only, excluded from builds)
   Config/            LevelConfig assets
   Prefab/            by area: Character, Decoration, Environment, Luggage, Manager, StageSelect,
-                     Station, UI (VFX prefabs included)
+                     UI (VFX prefabs included)
   Material/          .mat only, by area; Physics/ holds every physic material
   Texture/           loose textures our own materials use (Floor, Luggage, Machine)
   Model/             FBX files, each beside the textures/materials it imports
@@ -169,20 +169,20 @@ Game (gameplay)     Menu (MainMenu, ChooseStage)
 ```
 
 `Game/Core/`, `Game/Scoring/`, and `Game/Services/` shouldn't reach into gameplay types like
-`Luggage` or `Gate`. Gameplay and menu code shouldn't reach into each other. If a rule can be
-plain C#, keep it free of scene and UI dependencies — that's what makes `ScoreBoard` and
-`ScoringRules` reviewable by reading them.
+`Luggage` or `DeliveryGate`. Gameplay and menu code shouldn't reach into each other. If a rule can be
+plain C#, keep it free of scene and UI dependencies — that's what makes `ScoreBoard` reviewable by
+reading it.
 
 ### Where a value belongs
 
 | Kind | Goes in | Examples |
 |---|---|---|
 | Shared logic and child wiring | base prefab | colliders, animator, HUD texts, machine children |
-| Feel and balance | serialized field on the component, edited on its prefab | player speed, grab joint, belt speed, station shove |
-| Per-level rules and content | `LevelConfig` | timer, stars, luggage pool, spawn pacing, scoring, next level |
+| Feel and balance | serialized field on the component, edited on its prefab | player speed, grab joint, belt speed |
+| Per-level rules and content | `LevelConfig` | timer, stars, item pool, spawn pacing, orders, scoring, next level |
 | Which config a scene uses | scene `LevelContext` | one per gameplay scene |
-| Placement and identity | scene override | transform, gate number, turn direction, connected gateways |
-| Replaceable art | visual child or nested prefab | machine shell, wrap shell, loading screen |
+| Placement and identity | scene override | transform, turn direction, connected gateways |
+| Replaceable art | visual child or nested prefab | the box's stand-in cube, loading screen |
 
 Use a prefab variant for a deliberate reusable family (a fast conveyor, a two-door gateway).
 Don't retype values on a scene instance to make one object different unless that difference is

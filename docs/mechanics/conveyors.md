@@ -9,7 +9,7 @@
 
 A conveyor never owns or parents luggage. Each physics step it steers a free dynamic luggage
 rigidbody's *horizontal* velocity toward the belt direction and leaves vertical velocity alone.
-Grabbed, in-station, and kinematic bags stay tracked but aren't moved; inactive ones are dropped
+Grabbed and kinematic items stay tracked but aren't moved; inactive ones are dropped
 from the candidate cache.
 
 Candidates cache their `Luggage`, `Rigidbody`, surface collider, and trigger contacts. A
@@ -27,6 +27,23 @@ luggage and bags on the neighbouring belt are never dragged.
 A PD-style angular correction stands bags upright. A turn also faces them along its arc, so they
 clear the rails through the curve; a straight keeps each bag's own heading.
 `OnDrawGizmosSelected` shows direction samples.
+
+## Hand-loaded belts
+
+`Conveyor Straight (Hand Loaded)` and `Conveyor Turn (Hand Loaded)` are variants for belts players put
+items on (Prototype's loop and gates, 29 Dec 2026). A box is 2.5 m wide in a 2.7 m lane, so on normal
+belts it wedged on the rails in the turns, and one put down diagonally rested on top of them, out of reach.
+
+- `centerCargo` centres an item on straights too, as turns already do. The item keeps its heading.
+- Items don't touch the model's collider at all, so not the rails: it excludes `Luggage` and
+  `GrabbedLuggage`, and they ride `Item Deck`, a flat box only those two layers hit. Players still
+  walk into the rails.
+
+**Door strips over these belts open one way,** the way the belt runs (`HingeJoint` limits on the instance:
+0..85 or −85..0). A strip that swung back against the flow propped itself on top of a low box and
+stopped it. Tall luggage never showed it.
+
+Checked in Play: a box at 0, 20, 45 and 90° and a luggage at 20 and 80° each made a full lap, in about 8 s.
 
 ## Tuning
 

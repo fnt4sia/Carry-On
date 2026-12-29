@@ -17,12 +17,16 @@ public class GameManager : SingletonBehaviour<GameManager>
     [Header("Input")]
     [SerializeField] private InputActionAsset inputActions;
 
+    [Header("Opening")]
+    [Tooltip("Slow zoom in played before the 3-2-1. Leave empty to go straight to the countdown.")]
+    [SerializeField] private CameraIntro cameraIntro;
+
     private ScoreBoard scoreBoard;
     private InputActionAsset pauseActions;
     private InputAction pauseAction;
     private float gameTimer;
     private int lastPublishedSecond = -1;
-    private int currentCountdown = 3;
+    private int currentCountdown;
     private bool gameStarted;
     private bool isPaused;
     private bool gameEnded;
@@ -38,6 +42,8 @@ public class GameManager : SingletonBehaviour<GameManager>
     public ScoreBoard Scores => scoreBoard;
     public float TimeRemaining => gameTimer;
     public bool IsRoundStarted => gameStarted;
+    // True through the opening shot and the 3-2-1, while the level runs but nobody may act yet.
+    public static bool IsWaitingToStart => Instance != null && !Instance.gameStarted;
     public bool IsPaused => isPaused;
     public bool IsRoundEnded => gameEnded;
     public int CurrentCountdown => currentCountdown;
@@ -132,15 +138,25 @@ public class GameManager : SingletonBehaviour<GameManager>
     {
         Time.timeScale = 0f;
 
+        if (cameraIntro != null)
+            cameraIntro.ZoomOut();
+
+        // Nothing starts until the loading transition has cleared, so neither the opening shot nor
+        // the countdown is spent behind the clouds.
+        while (SceneLoader.Instance != null && SceneLoader.Instance.IsLoading)
+            yield return null;
+
+        // The level runs from here on: belts turn while the camera zooms in. Bags, players,
+        // orders and the round timer wait for IsRoundStarted.
+        Time.timeScale = 1f;
+
+        if (cameraIntro != null)
+            yield return cameraIntro.Play();
+
         for (int second = 3; second > 0; second--)
         {
             currentCountdown = second;
             CountdownChanged?.Invoke(currentCountdown);
-
-            // The first number holds until the loading transition has cleared, so the countdown
-            // is never spent behind the clouds.
-            while (SceneLoader.Instance != null && SceneLoader.Instance.IsLoading)
-                yield return null;
 
             float elapsed = 0f;
             while (elapsed < 1f)
@@ -153,7 +169,6 @@ public class GameManager : SingletonBehaviour<GameManager>
         currentCountdown = 0;
         CountdownChanged?.Invoke(currentCountdown);
         gameStarted = true;
-        Time.timeScale = 1f;
         AudioManager.Instance?.PlaySFX(Sfx.Start);
         AudioManager.Instance?.PlayGameplayMusic();
         RoundStarted?.Invoke();

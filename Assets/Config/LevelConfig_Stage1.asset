@@ -30,17 +30,15 @@ MonoBehaviour:
   star2Score: 180
   star3Score: 300
   luggagePrefabs:
-  - {fileID: 1818504315736707031, guid: 905695df6aa04d46ae99ecd04ad20fc0, type: 3}
-  - {fileID: 4505602499030791835, guid: 5dd4a25230f240c183eae85cfdd219b0, type: 3}
-  - {fileID: 9063756403775074392, guid: eb7455f71e47435bba384405e0fe7e7e, type: 3}
+  - {fileID: 2657728768583679652, guid: 3ff59be8ddf8948129c2020ea3ca360c, type: 3}
+  - {fileID: 6892415462726453425, guid: 370206c50c89b440f97db5e49939c3c3, type: 3}
   spawnInterval: 2.5
   maxActiveLuggage: 20
   scoreCorrectDelivery: 10
-  orderColors: 000000000200000003000000
-  wrappedLinesPerOrder: 0
+  orderItems: 0000000001000000
   orderTime: 35
-  coinsPerSecondLeft: 1
-  comboMultipliers:
-  - 1
-  - 1.5
-  - 2
+  orderInterval: 10
+  orderMinGap: 1
+  maxOrders: 5
+  orderWrapChance: 0
+  orderTagChance: 0

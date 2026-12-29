@@ -56,6 +56,13 @@ public class WorldUIOverlayCamera : MonoBehaviour
         overlayCamera.farClipPlane = baseCamera.farClipPlane;
     }
 
+    /// <summary>Shows or hides all world UI at once: station icons, player pins, gate signs.</summary>
+    public void SetVisible(bool visible)
+    {
+        if (overlayCamera != null)
+            overlayCamera.enabled = visible;
+    }
+
     private void EnsureOverlayCamera()
     {
         int worldUiLayer = LayerMask.NameToLayer(LayerName);

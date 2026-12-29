@@ -117,9 +117,10 @@ public class LuggageSpawner : MonoBehaviour
 
         WaitForSeconds wait = new(levelConfig.spawnInterval);
 
-        // Spawn first, wait after. The belt should already be carrying a bag when the countdown
-        // clears instead of opening on an empty run — the wait is scaled time, so a leading
-        // yield spends the whole countdown frozen and then costs another spawnInterval on "GO".
+        // Time already runs during the opening shot and the 3-2-1, but bags only come after it.
+        while (GameManager.IsWaitingToStart)
+            yield return null;
+
         while (true)
         {
             // The belt drops into a pile and nothing drains it but deliveries, so this cap is the
@@ -235,8 +236,10 @@ public class LuggageSpawner : MonoBehaviour
                 luggageObject = queue.Dequeue();
         }
 
+        // Made where it belongs: one made at the world's origin and moved after puffs its smoke there,
+        // and can stay there, which in some levels is the middle of the arena.
         if (luggageObject == null)
-            luggageObject = Instantiate(prefab);
+            luggageObject = Instantiate(prefab, position, rotation);
 
         luggageObject.transform.SetParent(null, worldPositionStays: false);
         luggageObject.transform.SetPositionAndRotation(position, rotation);

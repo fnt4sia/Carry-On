@@ -3,8 +3,8 @@ using UnityEngine;
 
 // Belt that steers luggage by velocity. Luggage stays a normal dynamic rigidbody the
 // whole time — the belt just steers its horizontal velocity toward the belt direction
-// each physics step. No kinematic flips, no ownership handoff: collisions, stacking,
-// grabbing and station placement all keep working naturally, and belt-to-belt transfer
+// each physics step. No kinematic flips, no ownership handoff: collisions, stacking and
+// grabbing all keep working naturally, and belt-to-belt transfer
 // is just "whichever belt you're resting on steers you".
 //
 // Straight pieces move along their own transform.forward, so rotating the prefab
@@ -25,6 +25,9 @@ public class Conveyor : MonoBehaviour
     [SerializeField, Min(0f)] private float centeringGain = 1.5f;
     [SerializeField, Min(0f)] private float centerRadius = 3f;
     [SerializeField, Min(0f)] private float surfaceCheckMargin = 0.25f;
+    [Tooltip("Keeps cargo in the middle of a straight too. On for belts players load by hand, where items " +
+             "land anywhere. Off, a straight leaves an item where it sits; a turn always centres it.")]
+    [SerializeField] private bool centerCargo = false;
 
     [Header("Belt")]
     [SerializeField] private BeltShape shape = BeltShape.Straight;
@@ -60,15 +63,16 @@ public class Conveyor : MonoBehaviour
                 continue;
             }
 
-            // Player carrying or station processing — leave it alone, but keep tracking
-            // so the belt picks it up again if it is dropped back on.
-            if (luggage.GetIsGrabbed() || luggage.IsInStation) continue;
+            // A player is carrying it — leave it alone, but keep tracking so the belt picks it
+            // up again if it is dropped back on.
+            if (luggage.GetIsGrabbed()) continue;
 
-            // Stations dock luggage kinematically — don't fight them.
+            // Something else is moving it kinematically — don't fight it.
             if (rb.isKinematic) continue;
 
             if (!IsOnSurface(candidate)) continue;
 
+            luggage.LastConveyorTime = Time.time;
             Steer(rb);
         }
     }
@@ -91,7 +95,13 @@ public class Conveyor : MonoBehaviour
                 target += (radial / r) * Mathf.Clamp(centerError * centeringGain, -0.8f, 0.8f);
             }
         }
-        // Straights leave a bag wherever it sits across the deck. They used to pull every bag onto
+        else if (centerCargo)
+        {
+            Vector3 across = Vector3.Cross(Vector3.up, beltDir);
+            float offCenter = Vector3.Dot(rb.position - transform.position, across);
+            target -= across * Mathf.Clamp(offCenter * centeringGain, -0.8f, 0.8f);
+        }
+        // Other straights leave a bag wherever it sits across the deck. They used to pull every bag onto
         // the centre line, which, with every bag also turned to face the belt, delivered them in one
         // identical row that dropped off the end as a line instead of a pile.
 

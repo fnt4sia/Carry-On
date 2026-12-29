@@ -17,6 +17,7 @@ public class GameHUD : MonoBehaviour
     [SerializeField] private GameObject gameTimerObject;
     [SerializeField] private GameObject gameOverObject;
     [SerializeField] private GameObject scoreObject;
+    [SerializeField] private GameObject ordersObject;
 
     [Header("Text")]
     [SerializeField] private TMP_Text countdownTimerText;
@@ -151,6 +152,8 @@ public class GameHUD : MonoBehaviour
         SetActive(gameOverObject, false);
         SetActive(stageEndObject, false);
         SetActive(scoreObject, false);
+        SetActive(ordersObject, false);
+        SetWorldUIVisible(false);
         SetActive(approvedStampObject, false);
         SetActive(nextStageObject, false);
         SetActive(backgroundDimObject, true);
@@ -228,6 +231,9 @@ public class GameHUD : MonoBehaviour
     private void OnCountdownChanged(int second)
     {
         SetActive(backgroundDimObject, second > 0);
+        // The opening shot is over once the countdown runs.
+        if (second > 0)
+            SetWorldUIVisible(true);
         if (countdownTimerText != null)
             countdownTimerText.text = second > 0 ? second.ToString() : string.Empty;
     }
@@ -237,6 +243,7 @@ public class GameHUD : MonoBehaviour
         SetActive(backgroundDimObject, false);
         SetActive(gameTimerObject, true);
         SetActive(scoreObject, true);
+        SetActive(ordersObject, true);
         StartCoroutine(AnimateHudIntoPlace());
     }
 
@@ -290,13 +297,19 @@ public class GameHUD : MonoBehaviour
     // Runs on unscaled time: the round ends with Time.timeScale at 0.
     private IEnumerator PlayResultsSequence(GameResult result)
     {
+        // Everything from the round goes, the signs and pins in the world included.
         SetActive(gameTimerObject, false);
         SetActive(scoreObject, false);
+        SetActive(ordersObject, false);
+        SetWorldUIVisible(false);
+
         SetActive(backgroundDimObject, true);
         SetActive(gameOverObject, true);
 
         yield return ScaleIn(gameOverObject, 0.1f, 3f, 0.65f);
         yield return new WaitForSecondsRealtime(0.5f);
+        yield return ScaleIn(gameOverObject, 3f, 0f, 0.2f);
+        SetActive(gameOverObject, false);
 
         if (totalScoreText != null)
             totalScoreText.text = result.Score.ToString();
@@ -391,6 +404,13 @@ public class GameHUD : MonoBehaviour
             yield return null;
         }
         rect.anchoredPosition = target;
+    }
+
+    // Station icons, player pins and gate signs.
+    private static void SetWorldUIVisible(bool visible)
+    {
+        if (Camera.main != null && Camera.main.TryGetComponent(out WorldUIOverlayCamera worldUI))
+            worldUI.SetVisible(visible);
     }
 
     private static void SetActive(GameObject target, bool active)

@@ -104,7 +104,7 @@ public class LuggageVisualEffects : MonoBehaviour
     private void OnCollisionEnter(Collision collision)
     {
         if (luggage.isTutorialLuggage) return;
-        if (!wasThrown) return;
+        if (!wasThrown || luggage.IsConveyorHit(collision)) return;
         if (Time.time < nextHitParticleTime) return;
 
         float force = collision.impulse.magnitude;

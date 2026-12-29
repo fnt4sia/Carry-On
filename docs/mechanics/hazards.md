@@ -45,12 +45,10 @@ never point back, and the lists stay scene-instance overrides. Every pull toggle
 and elevators and reverses platforms; there is no momentary mode, because a lever has no
 "released" state.
 
-`Lever` has no detection of its own. `PlayerGrab.TryUseLever` reuses the same
-`Physics.OverlapSphereNonAlloc(grabPoint.position, grabRadius, …)` sweep that finds a station,
-so **a lever only needs a collider to be reachable** and its range is `grabRadius` on the
-character prefab. One `UseStation` press covers both: `TryUseStation` runs first and returns
-`false` when the player is empty-handed or no station accepts the bag, and only then does the
-lever fire — so placing a bag in a machine can never also pull a lever standing next to it.
+`Lever` has no detection of its own. `PlayerGrab.TryUseLever` runs a
+`Physics.OverlapSphereNonAlloc(grabPoint.position, grabRadius, …)` sweep, so **a lever only needs a
+collider to be reachable** and its range is `grabRadius` on the character prefab. Pulling levers
+is all `UseStation` does; stations run on Grab instead ([stations](stations.md)).
 
 `E` is **not** available for this: it is already `Grab` on the `KeyboardLeft` scheme.
 

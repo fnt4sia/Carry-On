@@ -1,7 +1,7 @@
 # Player
 
 **Scripts:** `MainMenu/PlayerSystem.cs`, `MainMenu/DebugAutoJoin.cs`,
-`Game/Player/{PlayerSpawner, PlayerMovement, PlayerGrab, PlayerHandIK, JointBreakHandler,
+`Game/Player/{PlayerSpawner, PlayerMovement, PlayerSmoothing, PlayerGrab, HoldPose, PlayerHandIK, JointBreakHandler,
 PlayerIndicator, PlayerRingIndicator}.cs`
 **Prefabs:** `Assets/Prefab/Character/{Annie, Bun Jovi, Scannor, ZipZub}.prefab` — all feel values
 are serialized per prefab (the four currently share Annie's tuning; they were cloned from her).
@@ -165,8 +165,9 @@ pin never hides.
 
 **Ring.** One shared material, `Assets/Material/World/PlayerRing.mat` (URP Unlit, transparent),
 tinted per player through a `MaterialPropertyBlock` — nothing is cloned and no material leaks.
-`alpha` is deliberately low (0.35): the ring is on screen all round and must not compete with
-the luggage. It spins at `spinSpeed` (45°/s) written as a **world** rotation, so it turns
+`alpha` is 0.85 (0.35 until 29 Dec 2026): from Prototype's steep camera the ring is what finds a
+player. The body mesh sits on the `Player` layer, which is what the [Soft Look](../look.md#the-soft-look-prototype)
+outline draws; a new character needs that too. It spins at `spinSpeed` (45°/s) written as a **world** rotation, so it turns
 steadily instead of swinging every time the body does, and it sits at the collider's
 `bounds.min.y` plus `groundOffset` so it stays on the floor without z-fighting.
 
@@ -193,6 +194,15 @@ the travel direction.
 `PlayerMovement` owns normal speed, rotation speed, carry rotation multiplier, smoothing, dash
 distance, dash clip duration, and cooldown as serialized fields on the character prefab.
 
+**Feel numbers** (27 Dec 2026, Fitra: not as satisfying as Overcooked). The body used to turn far slower
+than it moved, so a reversal ran backwards for half a second, and it slid 1.3 m after letting go.
+
+| Field | Was | Now | Measured in Play |
+|---|---:|---:|---|
+| `rotationSpeed` | 4 | 16 | facing within 20° of a 180° turn: 0.54 s → 0.13 s |
+| `movementLerpSpeed` | 0.15 | 0.3 | near full speed: 0.30 s → 0.15 s; slide on stop: 1.34 m → 0.67 m |
+| `grabRotationSpeedMultiplier` | 1 | 0.6 | turning with an item is a bit heavier: 180° in 0.23 s |
+
 **Wall-slide sweep.** Transform motion has no continuous collision sweep, so both the player
 rigidbody and any carried luggage body run `SweepTest` along the proposed delta. Static,
 kinematic, or heavier collisions remove only the into-wall component from displacement and
@@ -213,9 +223,25 @@ redundant. It is checked on **`hit.collider`**, so it must be on the object that
 collider — tagging a parent does nothing. Level 2 has nine `Ground` overrides applied by hand,
 three of them on rotating-platform *roots* where they never took effect.
 
-**Carry anchor delta.** While carrying, the controller records `grabAnchor.position` before
-movement and rotation, then moves the luggage by the anchor's full world delta — linear motion
-plus the rotational arc. The joint corrects whatever pitch and roll is left.
+**The held item moves and turns with the player.** While carrying, the controller records
+`grabAnchor.position` and the body's rotation before its step, then moves the item with the anchor and
+turns it around the anchor by as much as the body turned (27 Dec 2026). The joint corrects whatever
+pitch and roll is left. Before, only the movement was passed on and the joint had to do the turn: a box
+trailed up to 97° behind the body at the old turn speed, 144° at the new one, and took a second to
+swing back.
+
+**Except against a wall.** If the turned item would end up inside something that doesn't move
+(`HasRoomToTurn`), that step only moves it and the joint does the turn, giving way as it always did.
+Without that check, turning toward a wall pushed a box out the other side of it.
+
+**Drawn between physics steps** (`PlayerSmoothing`, 25 Dec 2026). The body moves at 50 Hz, so at a
+steady 60 fps every sixth drawn frame showed no movement at all: about ten hitches a second, measured.
+`Rigidbody.interpolation` can't help, because writing `transform.position` (the player) and
+`MovePosition` (the held item) both cancel it. The component draws the player and the item they hold
+part-way between their last two steps, and puts the real poses back, with a `Physics.SyncTransforms`,
+before the next one, so nothing in `FixedUpdate` sees a drawn pose. Without that sync the restored pose
+would overwrite the held item's `MovePosition`. Items nobody holds use Unity's own `Interpolate`;
+`Luggage` switches it as an item is picked up and let go.
 
 **Nothing launches a player** (19 Oct 2026). Since movement teleports the transform, the
 rigidbody's own velocity is only ever an outside shove, and nothing used to clear it: a bag
@@ -233,7 +259,12 @@ which the lerp never reached, so the dash added ~1 m and felt like nothing. It g
 standstill, and a carried bag stays on the joint (offset moved 2 cm). The wall sweep clamps it like
 walking. Duration and cooldown use scaled gameplay time, so pause freezes them.
 
-**Bubble VFX** uses a per-player object pool. Each bubble moves, shrinks, and fades through a
+**Foot dust is the `WalkSmoke` particle system** on each character's root: cloud meshes left in world
+space, 0.4–2 per metre travelled, shrinking away over 0.4–0.8 s. It's driven by distance alone, so
+standing still emits none, and starts, turns and dashes get no extra.
+
+**Bubble VFX** is the older, code-driven trail in `PlayerMovement`. It's off on all four bodies
+(`bubblePrefab` is empty); only the unused `Ramp Agent Body` has it set. It uses a per-player object pool. Each bubble moves, shrinks, and fades through a
 `MaterialPropertyBlock`, then returns to the pool — no material is cloned, nothing is destroyed
 per emission. `bubbleSpawnOffset` is per-prefab because bodies put their pivot in different
 places (Annie's is at the feet).
@@ -243,32 +274,39 @@ and reacquire the scene camera after each load.
 
 ## Grab, carry, and throw
 
-**Grab is also the machine button.** On a redesign level a press near a machine loads the bag you
-are carrying, and *keeping the button down* then works the machine — one continuous hold covers
-carry, load and crank. Empty-handed at a loaded machine, a press starts cranking instead of
-grabbing. `ProcessStationInput` runs before the normal grab logic and consumes the press when it
-acts, so loading a bag never starts a throw charge and cranking never grabs the bag back out.
-Releasing pauses the machine; walking out of range ends the session on its own. See
-[stations](stations.md#manual-crank-the-redesigns-machine-mechanic). Empty-handed within reach of a
-gate's `DispatchButton`, a press sends the flight ([delivery](delivery-and-scoring.md#dispatch-gates-level1)).
+Grab is bound to **E** (and `/` for the second keyboard player). One Grab action covers pickup,
+hold-to-charge throw, and quick drop. Delivering needs no button: carry or throw the item into the
+gate ([delivery](delivery-and-scoring.md)).
 
-Grab is bound to **E** (and `/` for the second keyboard player). UseStation, on **F**, is the older
-secondary button: it still loads a station and still pulls levers, but it does not crank.
-
-One Grab action covers pickup, hold-to-charge throw, and quick drop. UseStation puts a held bag
-into a compatible machine.
+**Grab is also the station button** (16 Dec 2026). `ProcessStationInput` runs first. Near a
+`Station`, E puts in the carried material or item, holding E works a stocked station, and E takes
+an item off. Near an `InputStation`, E empty-handed takes a fresh material. When it acts it uses up
+the press, so a station never starts a throw charge. The full table is in [stations](stations.md).
+UseStation, on **F**, only pulls levers.
 
 **Detection.** `Physics.OverlapSphereNonAlloc` searches the configured luggage layer around
 `grabPoint` with one shared 32-collider buffer. A ray to the rigidbody centre rejects targets
-hidden behind geometry, then the nearest valid `Luggage` wins; in-station items are skipped.
+hidden behind geometry, then the nearest valid `Luggage` wins; an item sitting on a station is
+skipped (`IsOnStation`).
 
 **Ownership.** Pickup force-drops any existing grabber, so exactly one player holds an item at a
 time — that's the stealing mechanic. `lastGrabber` persists after release so a thrown delivery
 still credits the thrower. `GetPlayerIndex()` reads the live `PlayerInput.playerIndex`.
 
-**Carry setup.** Child mesh bounds pick a connection point on the luggage's back face. A
-`ConfigurableJoint` is created immediately, then yaw aligns over `grabAlignDuration`; the arc is
-chosen so the bag never swings through the player's body. A runtime bridge collider spans player
+**Where the item sits** (25 Dec 2026). `HoldPose` works it out from the item's size, so a new item
+needs no setup: one narrower than the hands (Wrapper, Tag) sits between them, a wider one (Luggage,
+Box) rests against the palms. Big ones are held higher than half their longest diagonal, so they can
+always turn upright: at half their height, luggage knocked past 28° on the way off a station jammed a
+corner on the floor and stayed crooked. It gives a carried
+and a lifted spot, and `PlayerGrab` moves `GrabAnchor` and the joint's anchor between the two over
+`liftTime` while a throw charges. `PlayerMovement` calls `StepLift` inside its own step, so the lift
+goes through the same `MovePosition` as walking. Its numbers are constants, not prefab fields: they
+fit the carry clip on the rig all four bodies share.
+
+**Carry setup** (27 Dec 2026). A `ConfigurableJoint` turns the item upright over `grabAlignDuration`, back or
+front first, whichever is nearer. Meanwhile it's held by its **middle**, as far out as it reaches at that
+angle (`HoldOffset`), so it can't turn through the body. Once it has stayed straight for 0.2 s it's held by
+its **near side**, which gives way at walls; held by the middle, walls pulled items through. A runtime bridge collider spans player
 and luggage so the carrier can't walk through the held item, while collisions with the held item
 itself are ignored until release. The bridge is part of the player's rigidbody, so it **switches
 on only once nothing else is inside its box** (`IsBridgeBlocked`). Grabbing a bag from under
@@ -276,12 +314,21 @@ others used to switch it on inside the bags on top; pushing it out of them launc
 about 32 m in a repro of that grab (the bags on top still get shoved off, which is fine). The
 joint itself never pushes the player: it hangs off `GrabPoint`'s kinematic rigidbody. Joint limits, springs, dampers, maximum forces, projection, and
 break thresholds are the `joint…` fields on `PlayerGrab`. `JointBreakHandler` performs a clean
-forced drop if Unity breaks the joint.
+forced drop if Unity breaks the joint (force 15000; at 10000 pushing luggage into a wall dropped it).
 
 **Throw and drop.**
 
 - Release before `throwMinHoldTime` → drop.
-- Hold longer → forward and upward impulse interpolate through the configured ranges.
+- Hold longer → the item is lifted in front of the face and thrown a set **distance**
+  (`throwMinDistance`–`throwMaxDistance`, metres ahead of the player to its first landing on level
+  floor). `ThrowVelocity` works the speed out from that, so **mass and size don't matter** (25 Dec
+  2026). It used to be an impulse, and a 2 kg tag left 15× faster than a 30 kg suitcase.
+  `throwMinRise`/`throwMaxRise` set how high the arc goes. Measured first landings, all four items:
+  6.5–6.7 m at 0.3 s of hold, 19.6–19.9 m at 0.8 s, 49.3–49.6 m at full.
+- What happens after the landing is plain physics, so items slide or tumble on by different amounts
+  (0.8 s hold: Tag 0 m, Box 2 m, Wrapper 3 m, Luggage 7 m). The Wrapper's *Angular Damping* is 10
+  because its round collider otherwise rolled more than 25 m further.
+- A lifted item overlaps the player's capsule, so after a throw they collide again only 0.3 s later.
 - Charge feedback — the arrow child, the looping buildup SFX, and the `isThrowing` throw
   pose — starts only once the press outlives `throwMinHoldTime`, so a quick tap reads as a
   plain drop with no wind-up (changed 2026-07-27; it used to start on press).
@@ -294,43 +341,30 @@ forced drop if Unity breaks the joint.
   glance). Its tail stays at 1.15 units ahead (`ArrowMinZPos` = `ArrowMaxZPos`), 0.03 off the floor
   (`ArrowHeight`). The values are the same on all four bodies.
 
-**Station use** reuses the same non-allocating buffer, finds a `MachineStation` that is free and
-accepts the held bag, and calls `TryPlace`. Placement force-releases the player first. See
-[stations](stations.md).
-
-The same press also works a [lever](hazards.md#lever): `TryUseStation` now returns
-`bool`, and `TryUseLever` runs only when it returns `false` — empty-handed, or no station took
-the bag. Station first means a player putting a bag into a machine can never also flip a lever
-standing beside it. Both sweeps use `grabRadius`, so that one field is the reach for grabbing,
-station use, and levers alike.
+**UseStation** works a [lever](hazards.md#lever) with the same non-allocating buffer and
+`grabRadius`, so that one field is the reach for grabbing and levers alike.
 
 `OnDrawGizmosSelected` draws the grab radius and the clear/blocked rays — useful when tuning
 layers and geometry.
 
 ## Hand IK
 
-`PlayerHandIK` pins the hands onto the carried luggage so they track it instead of holding a
-fixed pose. Unity's `OnAnimatorIK` needs a Humanoid avatar and this rig is Generic with no
-avatar, so the two-bone solve is written by hand.
+The pose is a clip: the controller's `Carry` state while holding, the wind-up while charging
+([animator](animator.md#carrying-and-throwing)). `PlayerHandIK` only closes the last gap to the item.
+Unity's `OnAnimatorIK` needs a Humanoid avatar and this rig is Generic with no avatar, so the
+two-bone solve is written by hand.
 
-It runs in `LateUpdate`, after the Animator has written the clip pose, and writes only the
-clavicle, upper arm, forearm, and hand. The Rigify twist bones (`DEF-upper_arm.R.001`,
-`DEF-forearm.R.001`) are children, so they inherit the correction untouched. `spineStabilize`
-and `carryLean` can square and lean the torso in to buy the arms slack, but both are **zeroed on
-Annie.prefab** (2026-07-27, at Fitra's request that IK touch nothing but the arms) — the spine
-plays the raw animation.
+It runs in `LateUpdate`, after the Animator, and writes the clavicle, upper arm, forearm and hand.
+The Rigify twist bones (`DEF-upper_arm.R.001`, `DEF-forearm.R.001`) are children, so they inherit the
+correction untouched. `PlayerGrab.GetWristTarget` says where each wrist goes, measured from the item
+itself, so the hands stay on it when it sways.
 
-### The hands reach toward the case, not onto it
+**Running lean.** The jog leans back about 0.45 m, which pulls the hands off the item. While running
+with one, `runLean` (18°) tips the `chest` bone (`DEF-spine.001`, not the hips) forward. 0 turns it off.
 
-Measured on the August 2026 bodies (all four share skeleton proportions at import scale 5):
-
-| | |
-|---|---|
-| Arm, shoulder → wrist | **0.84** |
-| Shoulder → grip, case on `GrabAnchor` | **~1.45** |
-
-Better than the old model (0.763 against ~1.76) but the grip still sits beyond the arm, so the
-`maxReach` clamp still does the work — the hands get close enough to read as holding the case.
+Measured on 25 Dec 2026, wrist to target: standing 0–0.06 m, running about 0.2 m (0.27 at worst),
+lifted 0–0.1 m (0.22 at worst, running with a small item). The arm is only **0.84** long, which is why
+the item is held close: at the old distance the grip was about 1.45 from the shoulder.
 
 ### All four bodies are one rig
 
@@ -354,17 +388,11 @@ Hair, hat and ears intentionally poke above it.
 > bodies, not balance variants. A diff of every serialized property across the four should
 > differ only in the Animator's controller.
 
-`maxReach` is what keeps the out-of-reach case safe (2026-07-27; it replaced the older
-`reachFade`, which faded the solve out entirely and left the arms playing the plain clip). When
-the grip sits beyond `maxReach × armLength`, the target is clamped onto that sphere: the hands
-reach toward the case with the elbows still bent, selling "trying to hold it" without ever
-landing on it. **Never let the raw solve chase an untouchable grip at full extension — it clamps
-the elbow straight and swings the whole arm every frame, which reads on screen as a throw pose
-that never ends.** That was a real shipped bug, fixed 2026-07-26.
-
-Per-arm `grip` (luggage-local) and `elbowHint` on the prefab steer where the hands aim and which
-way the elbows fold. On a body whose arms genuinely reach, the clamp never engages and the hands
-land on the grip exactly.
+`maxReach` covers the moments of the run when the target is still too far: it is clamped onto
+`maxReach × armLength`, so the arm reaches with the elbow bent. **Never let the raw solve chase an
+untouchable target at full extension — it locks the elbow straight and swings the whole arm every
+frame, which reads as a throw pose that never ends.** That was a real shipped bug, fixed 2026-07-26.
+`elbowHint` on each arm steers which way the elbow folds.
 
 ## Animator
 The graph — its two layers and mask, the dash clip, and the lobby-only rare idle — is in

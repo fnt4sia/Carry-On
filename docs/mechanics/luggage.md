@@ -1,66 +1,69 @@
-# Luggage
+# Luggage (items)
 
-**Scripts:** `Game/Luggage/{Luggage, LuggageColor, LuggageSpawner, LuggageSink, LuggageVisualEffects}.cs`,
+**Scripts:** `Game/Luggage/{Luggage, ItemType, LuggageSpawner, LuggageSink, LuggageVisualEffects}.cs`,
 `Game/World/LuggageDropScatter.cs`
-**Prefabs:** the nine under `Assets/Prefab/Luggage/`, and `Prefab/Environment/{LuggageDropPen,
+**Prefabs:** `Prefab/Luggage/{Normal Luggage, Box, Spawner}`, and `Prefab/Environment/{LuggageDropPen,
 Luggage Drop Scatter}`
 
-Luggage is a dynamic rigidbody; a station docks it kinematically while processing. The `Luggage`
-component owns flight colour, the wrapped flag, grabber attribution, pooling identity, and cached
-physics references. **Bags never expire** — the pressure is the gate's departing flight.
+An item is a dynamic rigidbody with a `Luggage` component. Despite the name, the component covers
+every item: it owns the item's type, grabber attribution, pooling identity and cached physics
+references. **Items never expire.** The pressure comes from the orders' timers.
 
-Physics and audio values are serialized on the `Luggage` component of each luggage prefab.
+Physics and audio values are serialized on the `Luggage` component of each item prefab.
 Per-level spawn content comes from the active `LevelConfig`.
 
-## Colour
+## Items (16 Dec 2026)
 
-`Luggage.color` (`LuggageColor`: Red / Blue / Green / Yellow) is the bag's identity, and colour is
-the whole destination rule — a gate's flight asks for N bags of a colour and *any* bag of that
-colour fills a slot. Nothing is assigned to a particular gate; see
-[delivery and scoring](delivery-and-scoring.md).
+Two items, one model each. `Luggage.type` (`ItemType`: `Luggage` / `Box`) is the item's whole
+identity. An order asks for a type, and any item of that type fills it
+([delivery](delivery-and-scoring.md)).
 
-Colour lives on the prefab. `Luggage Red/Green/Yellow.prefab` are **variants** of
-`Normal Luggage.prefab` that override exactly two things: the `color` field and the renderer's
-material. Edit the base prefab and all of them inherit it — never fork them into full copies.
+| Prefab | `type` | Look | Size |
+|---|---|---|---|
+| `Normal Luggage` | Luggage | the case model in `NormalLuggage.mat` (its own yellow `Luggage.png` atlas) | 1.74 × 3.2 × 0.99 m at root scale 0.8 |
+| `Box` | Box | the carton `Model/Object/Box_Object.fbx` in `Model/Level/AIRPORT.001.mat` | 2.49 × 1.60 × 1.95 m at root scale 2 |
 
-`Luggage Blue.prefab` and `LuggageBlue.mat` still exist but are **used by nothing**: Level1 runs
-red / green / yellow only. Blue is unusable as a tint anyway — see below.
+**The box model** (26 Dec 2026) is a `Model` child at the FBX's own proportions, 0.76 of its size.
+- Its **long side runs across the player** (local X). Items are carried with their forward ahead, so
+  long side first the box hit a station 3.7 m out, past the 3.25 m a player can reach, and couldn't be
+  put on it. An item deeper than about 2.1 m (Z) has the same problem.
+- Its underside is 1 m below the pivot, like the case's, because station slots are set for that.
 
-**The colour materials must not tint `Luggage.png`.** That atlas is a saturated orange, and
-`_BaseColor` multiplies against it, so a yellow tint came out orange, green came out olive, and
-blue came out muddy brown (the texture has almost no blue channel to multiply). The colour
-materials therefore use **`LuggageTintable.png`** instead — the same atlas run through luminance
-and stretched so the case body is pure white while straps and hardware stay as darker detail. The
-tint then *is* the colour. `NormalLuggage.mat` still uses the original orange atlas.
+**A model under an item needs Read/Write on** in its import settings: QuickOutline bakes its normals
+at runtime.
 
-If you add a colour, give it a `LuggageTintable`-based material; tinting the orange atlas will
-quietly produce a colour nobody can name.
+**`Box` is a variant of `Normal Luggage`.** It overrides only the model (the root's own renderer is
+removed), root scale, `BoxCollider`, `Wrap Shell`, `Tag Visual` and `type`. Physics, VFX, audio, outline and grab behaviour all come
+from the base, so it grabs, throws, rides belts and pools exactly like the case. Edit the base for
+anything both items share. The hit smoke uses `Local` scaling, so the bigger root doesn't enlarge
+the puffs.
 
-## Removed in September 2026
+**Reset on 16 Dec 2026.** Fitra had everything about luggage *types* removed, to restart from two
+plain items. These were deleted:
+- colour: `LuggageColor`, the Red/Green/Yellow/Blue variants, their materials, `LuggageTintable.png`
+- wrapping: `IsWrapped`, the `Wrap Shell` child, `LuggageWrap.mat`
+- paint: `PaintedLuggage`
+- the leftovers kept from September: Sticky/Fragile/Wrapped Luggage, `Luggage.prefab`, `Luggage Timer`,
+  `LuggageFragile.png`/`LuggageSlimy.png`
+- the in-station flag: `IsInStation` / `SetInStation` ([stations](stations.md))
 
-Sticky and Fragile luggage, the washer, and per-bag lifetime (countdown, expiry penalty, and the
-dial over each bag) are gone from the code. The redesign replaced them: wrapping became a manifest
-axis ("red, wrapped") and the pressure moved from each bag to the departing flight.
+The models in `Model/` were all kept. More item types will come back later. `f349f28` is the last
+commit with the old ones.
 
-What was kept on purpose, for a future luggage design:
+**Wrapping is back as a state, not a type** (16 Dec 2026). `Luggage.IsWrapped` / `SetWrapped`
+shows the item's `Wrap Shell` child, a layer of plastic film. The
+`WrappingMachine` sets it, and `Initialize` clears it ([stations](stations.md#wrapping-machine-16-dec-2026)).
 
-- `Sticky Luggage`, `Fragile Luggage` and `Wrapped Luggage.prefab` — kept for their models. They
-  now behave as plain bags and nothing spawns them (the archived configs still list Sticky and
-  Fragile).
-- `Luggage Timer.prefab` — the dial art, with no script on it. No luggage prefab nests it.
-- `WashingStation.prefab` — see [stations](stations.md).
+**So is a VIP tag** (22 Dec 2026, one kind since 29 Dec). `Luggage.IsTagged` / `SetTagged` shows the
+`Tag Visual` child, a hanging tag, and `Initialize` clears it ([stations](stations.md#tag-machine-22-dec-2026)).
 
-The old behaviour is in git at `bc233e5`, the last commit before the redesign.
+**Station materials are items too.** An input station's material carries a `Luggage` component, so
+it's carried and thrown the same way, plus a `StationMaterial` that keeps it out of orders
+([stations](stations.md)). `Luggage.IsOnStation` marks an item sitting in a station's slot.
 
-## Wrapping
-
-`MarkWrapped()` wraps a bag **in place**: it sets `IsWrapped` and switches on the `wrapVisual`
-child. The bag object is never replaced, so its flight colour survives the machine — a wrapped red
-bag is still red.
-
-The shell is `Wrap Shell` on `Normal Luggage.prefab` — the same case mesh at 1.07 scale with a
-translucent `LuggageWrap.mat`, shadows off, inactive by default. All three colour variants inherit
-it. `Initialize` re-applies the visual, so a pooled bag never comes back still wearing it.
+**No hit sound or smoke on a belt** (29 Dec 2026, Fitra). Belts nudge and bump items all the time, so
+`Luggage.IsConveyorHit` skips both while a belt is carrying the item, and when it lands on one.
+A throw onto the floor, a wall or a player still thuds.
 
 ## Spawn pacing
 
@@ -75,22 +78,23 @@ either side of the spawner along its right axis (0 by default; Level1's feed use
 the end jumbled and fall into a pile instead of a row. Leave room for a bag turned corner-on:
 it reaches 1 m from its centre.
 
-**The first bag drops on the spawner's first frame, not one interval later.** Both loops spawn and
-*then* wait; they used to wait first, which opened every round on an empty belt. The wait is scaled
-time and the countdown runs at `timeScale 0`, so a leading yield spent the whole countdown frozen
-and then charged another `spawnInterval` after "GO". Now the opening bag is already sitting at the
-spawn head while the countdown plays and rides off the moment time starts.
+**The first bag drops on "GO", not one interval later.** Both loops spawn and *then* wait. Time runs
+through the opening shot and the countdown, so in a level the spawner first waits on
+`GameManager.IsWaitingToStart` (29 Dec 2026). The menu's fallback loop has no round and starts at once.
 
-**Each bag tops up the scarcest colour — not a random draw, and not a plain cycle.** The spawner
-counts the bags it still has in play per `luggagePrefabs` entry and spawns whichever has fewest;
-ties go in list order from a cursor, so a filling belt still runs red, green, yellow, red, … Every
-colour is always on the floor, and a flight can never become unfillable because a colour refused to
+**A new item is instantiated at the spawner, not moved there after.** It used to wake at the world's
+origin, where it puffed its smoke and sometimes stayed. In Prototype that is the middle of the loop.
+
+**Each drop tops up the scarcest item — not a random draw, and not a plain cycle.** The spawner
+counts the items it still has in play per `luggagePrefabs` entry and spawns whichever has fewest;
+ties go in list order from a cursor, so a filling belt runs luggage, box, luggage, box, … Every
+item is always on the floor, so an order can never become unfillable because an item refused to
 show up. Losing is on the players, not the dice. Pacing values are documented in
 [levels](../scenes/levels.md).
 
 It was a strict round robin until September 2026, and that soft-locks a pile. At the cap a bag only
-spawns after a delivery, so the pile drifts toward the colours nobody wants until it holds none of
-what the flight needs — then nothing can be delivered, so nothing spawns. Simulated over 40
+spawns after a delivery, so the pile drifts toward the items nobody wants until it holds none of
+what the orders need — then nothing can be delivered, so nothing spawns. Simulated over 40
 deliveries, the round robin locked 3% of rounds at a cap of 28 and 27% at 18; scarcest-first never
 did at any cap.
 
@@ -216,6 +220,11 @@ actually quiets things: it is the force that landed, not how fast the surfaces w
 Luggage is 30 kg under −15 gravity, so 60 ≈ a 2 m/s head-on hit and a settling nudge is nearer
 3. Neither floor stamps the cooldown, so a rejected
 tap can never mute a real impact a moment later.
+
+**Untouched items are quiet.** An item no player has picked up since it spawned plays its hits at
+`untouchedHitVolume` (0.3), so the belt's pile stays behind the players' own throws. The menu
+belt's bags are never picked up, so they are quiet too. The hit rows on the AudioManager prefab
+vary pitch 0.9–1.1, and the ground ones sit at volume 0.6 (26 Dec 2026).
 
 **Conveyors are silent.** A bag rattles against the deck the whole way down a belt, so every
 seam and bounce fired a clip and a running level turned into constant clatter. `PlayCollisionAudio`

@@ -4,7 +4,7 @@ What every scene shares on screen, and the rendering rules that decide where fla
 
 ## Post-processing and palette
 
-Every scene uses `Settings/PostProcessing Profile`. Since Carstenz's 15 Oct 2026 "Color correction"
+Every scene except Prototype ([below](#the-soft-look-prototype)) uses `Settings/PostProcessing Profile`. Since Carstenz's 15 Oct 2026 "Color correction"
 commit that is colour adjustments (exposure 0.24, contrast −20, saturation −19, filter), lift/gamma/gain
 and colour curves. Tonemapping, vignette and bloom are **off**. The tone curve itself is
 an AgX look-up table applied by the `AGX` `FullScreenPassRendererFeature` on `URP-HighFidelity-Renderer`
@@ -40,6 +40,27 @@ several swatches, so they can't take a flat colour. Don't give them `palate3` it
 changes other swatches too — teal r3c0 turns red on the boards' ad.
 The stage-select map, natural since Carstenz's 8 Oct terrain, moved into the palette the same day
 ([stage-select map](scenes/stage-select-map.md)). Keep new art inside the palette.
+
+## The Soft Look (Prototype)
+
+Prototype is on trial with a look matched to Fitra's Blender render of its map (29 Dec 2026): soft
+shadows, a cool lavender floor, warm lamps, and an outline on the characters only. Nothing in it
+reaches another scene.
+
+| Piece | What it does |
+|---|---|
+| `Settings/PostProcessing Soft Look` | the grade: small exposure, contrast and saturation cuts, Neutral tonemapping |
+| `Settings/URP-SoftLook-Renderer` | the main renderer with `Outline` off, `AGX` on, and a wider, stronger SSAO at half resolution. It is index 2 in every URP asset; keep it there |
+| `Character Outline`, a Render Objects feature on that renderer | draws everything opaque on the `Player` layer a second time with `Material/Effects/CharacterOutline.mat` (`Shader/CharacterOutline.shadergraph`): back faces only, pushed out along the normals. Width and colour are on the material |
+| Main Camera ▸ Renderer | `URP-SoftLook-Renderer`. Set back to Default, the ink outline returns |
+| `Directional Light` | the sun, from the back left so walls and counters cast towards the camera |
+| `Fill Light (Blue)` | no shadows. Puts the blue on everything that faces up |
+| `Lamps` | three warm point lights: both gate rooms and the feed door |
+| Lighting ▸ Environment | Gradient ambient: blue from above, near-neutral at the sides, warm purple from below |
+
+To use it in another scene, give that scene all of these; the profile alone looks wrong without the
+fill light and the renderer. Colours measured from a camera capture are only right when the capture
+target is HDR, because an 8-bit target clips the whites before the grade.
 
 ## Fonts
 

@@ -42,6 +42,7 @@ GameObject:
   - component: {fileID: 6625530303480784118}
   - component: {fileID: 1832443440045697354}
   - component: {fileID: 8791510884869934308}
+  - component: {fileID: 5657707443912806571}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -81,6 +82,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   inputActions: {fileID: -944628639613478452, guid: dcff8a0dd9450484da7ac40d4e0cf7d9,
     type: 3}
+  cameraIntro: {fileID: 5657707443912806571}
 --- !u!114 &8791510884869934308
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -88,7 +90,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2045707623928017399}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 00ebfa1b8033845939e63a1a044aee0a, type: 3}
   m_Name: 
@@ -103,6 +105,20 @@ MonoBehaviour:
   speedRange: {x: 10, y: 40}
   maxConcurrent: 1
   requireActiveRound: 1
+--- !u!114 &5657707443912806571
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2045707623928017399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 366f3208b25eb4caea992c8394976527, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CameraIntro
+  extraFieldOfView: 7.5
+  zoomTime: 3
 --- !u!1 &2211627627128348878
 GameObject:
   m_ObjectHideFlags: 0

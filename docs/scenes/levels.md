@@ -16,46 +16,44 @@ object-to-object wiring.
 | Progression | `unlockedByDefault`, `nextLevel` |
 | Stage select ticket | `flightCode`, `originCode`, `originName`, `destinationCode`, `destinationName`, `previewImage` |
 | Round | `gameTime`, `star1Score`, `star2Score`, `star3Score` |
-| Content | `luggagePrefabs` (cycled in order) |
+| Content | `luggagePrefabs` (the items the belt drops) |
 | Spawner pacing | `spawnInterval`, `maxActiveLuggage` |
-| Scoring | `scoreCorrectDelivery` (coins per bag) |
-| Orders (dispatch gates) | `orderColors`, `wrappedLinesPerOrder`, `orderTime`, `coinsPerSecondLeft`, `comboMultipliers` |
+| Scoring | `scoreCorrectDelivery` (points per filled order) |
+| Orders | `orderItems`, `orderTime`, `orderInterval`, `orderMinGap`, `maxOrders` (per gate), `orderWrapChance`, `orderTagChance` |
 
 `levelId` is a save key — renaming one after release orphans every existing save record and needs
 an explicit migration. `OnValidate` enforces positive timings and ordered star thresholds.
 `CalculateStars` has no test coverage (nothing here does), so check star thresholds by hand.
 
-Each luggage prefab defines its own flight colour; `luggagePrefabs` is the colour cycle the belt
-runs (see [luggage](../mechanics/luggage.md#spawn-pacing)). Bags never expire and nothing subtracts
-points: a dispatch gate fails the whole flight instead. Which colours an order asks for
-(`orderColors`) and how many of its lines must be wrapped (`wrappedLinesPerOrder`) are level rules
-too, so they live here and not on the gate (moved off `DispatchGate` on 3 Dec 2026).
+Each item prefab sets its own `type`. `luggagePrefabs` is what the belt drops, scarcest first (see
+[luggage](../mechanics/luggage.md#spawn-pacing)). Items never expire and nothing subtracts points:
+an order that runs out just disappears. Which items orders ask for and how they're paced are level
+rules too, so they live here and not on the gate ([delivery](../mechanics/delivery-and-scoring.md#order-rules-levelconfig)).
 
 ## Current balance
 
 All four stages are `Scenes/Stages/Level1–4`, each with its own config, chained 1 → 2 → 3 → 4, all
 ticked in Build Settings (3 Dec 2026). Level2–4 are Carstenz's layouts (`eb2954e`); every stage uses
-the booth `DispatchGate`.
+the booth `DeliveryGate` ([delivery](../mechanics/delivery-and-scoring.md)).
 
-| Config | Round | Stars | Spawn | Max active | Belt pool | Orders ask for | Wrapped lines | Order timer |
-|---|---:|---|---:|---:|---|---|---:|---:|
-| Stage 1 | 120s | 90 / 180 / 300 | 2.5s | 20 | red, green, yellow | red, green, yellow | 0 | 35s |
-| Stage 2 | 120s | 90 / 180 / 300 | 2.5s | 20 | red, green, yellow | red, green, yellow | 0 | 35s |
-| Stage 3 | 120s | 90 / 180 / 300 | 2.5s | 20 | red, green | red, green, blue, yellow | 0 | 60s |
-| Stage 4 | 120s | 90 / 180 / 300 | 2.5s | 20 | red, green | red, green, blue, yellow | 0 | 60s |
+Since the 16 Dec 2026 reset, every config (Prototype included) drops the same two items and orders
+the same two:
 
-Stage 2 copies Stage 1's numbers and Stages 3–4 copy the refill experiment's, because that is
-what each scene ran on before it had its own config. None of them is balanced yet.
+| Config | Round | Stars | Spawn | Max active | Belt pool | Orders ask for | Order timer | New order every | Max orders |
+|---|---:|---|---:|---:|---|---|---:|---:|---:|
+| Stage 1, 2 | 120s | 90 / 180 / 300 | 2.5s | 20 | Normal Luggage, Box | Luggage, Box | 35s | 15s | 5 |
+| Prototype | 120s | 90 / 180 / 300 | 2.5s | 12 | Normal Luggage, Box | Luggage, Box | 70s | 25s | 3 per gate |
+| Stage 3, 4 | 120s | 90 / 180 / 300 | 2.5s | 20 | Normal Luggage, Box | Luggage, Box | 60s | 15s | 5 |
 
-> ⚠️ **Level3 and Level4 can't fill blue or yellow orders yet.** Those colours only come out of a
-> paint [refill station](../mechanics/stations.md#refill-stations), and neither scene has one. Place
-> a `RefillPaintStation` + `RefillCratePaintBlue/Yellow`, or cut `orderColors` to red/green.
-> Wrapped orders were turned off on 4 Dec 2026 (`wrappedLinesPerOrder` 0) at Fitra's ask; to bring
-> them back, place a `RefillWrapStation` + `RefillCrateWrap` first.
+None of them is balanced for the new orders yet. The stars still assume the old dispatch payouts.
+At 10 points an order, 3 stars means 30 orders in 120 s.
 
-**Level1's belt runs red / green / yellow, topped up scarcest-first.** `luggagePrefabs` lists the
-three colour variants, and `orderColors` lists the same three. Every order colour must come out of
-the pool or a paint machine in the scene, or a flight that asks for it can never be filled.
+Prototype alone asks for wrapping (0.5 of orders) and VIP tags (0.3), and it has two gates. Each gate runs its own orders, so a level
+with two gates gets twice the orders on the same numbers. Six cards is what fits along the top.
+
+**The belt tops up scarcest-first,** so it runs luggage, box, luggage, box… Every item in
+`orderItems` must come out of `luggagePrefabs`, or an order for it can never be filled. The
+validator checks this.
 
 **The old Level1 was a pile, not a loop** (September 2026, following a layout sketch from Fitra).
 That layout was `Scenes/Archive/Level1.unity`, deleted in December 2026 (git history has it). West to east:
@@ -87,7 +85,7 @@ it is the build's `Level1`, so stage select's Level 1 island (`LevelConfig_Stage
 | `Functional/Baggage Loop` | out of the east door, north, two left turns, south into the west door, and `Sink In` behind it. Built on the old environment's U-loop footprint (legs 11.5 m apart, so the top connector overlaps each turn by 0.38 m) |
 | `Functional/Baggage Feed` | flat, out of the big door, ending where the art's slope began. Its six straights are 1.5× wider than stock (19 Oct 2026; deck 2.96 m) so bags ride off-centre, and the art's railings either side were moved out 0.70 m to match. The spawner drops bags up to 0.5 m either side of centre (`lateralSpread`). Bags pile on the floor with no pen. A `Luggage Drop Scatter` at the end throws each bag once as it leaves the belt, out onto the heap, so the belt rarely backs up ([luggage](../mechanics/luggage.md#the-pile)) |
 | `Baggage Feed/Spawner` | the only spawner; the loop's second one (which doubled the cap to 24) is gone |
-| `Gameplay Stations` | `Gate Cylinder` (a `DispatchGate`: booth, sliding doors, floor hole and the dispatch button on the entrance's right) and `Gate Manifest Signage` (its `Order Screen`), plus the void sink — see [delivery](../mechanics/delivery-and-scoring.md#dispatch-gates-level1) |
+| `Gameplay Stations` | `Gate Cylinder` (the `DeliveryGate` booth: an item that enters is taken at once) and the void sink — see [delivery](../mechanics/delivery-and-scoring.md) |
 
 The environment's own belts, doors, curtain strips, booth and sign are removed from the `level1`
 instance as *removed-GameObject* overrides; revert them to get the art back.
@@ -113,22 +111,19 @@ two checkboxes to swap shots. Level1 switched to the fixed shot on 18 Oct 2026, 
 `(−38.6, 19.89, 7.05)` rotated `(42.2, 270, 0)` (the old 45° shot reframed for the 0.6 hall).
 Level2's authored pose is `(-14.82, 25.1, 7)`, rotated `(42.12, 0, 0)`.
 
-The rotation is shared ground: `PlayerMovement` derives its movement axes from it and the gate
-manifest board is authored to face it, so changing the angle means re-aiming the world UI and
-turning the controls too.
+The rotation is shared ground: `PlayerMovement` derives its movement axes from it, so changing the
+angle turns the controls too.
 
 Under the **fixed** shot everything playable must sit inside one frustum — belt and pile, all four
-spawn points, gate and manifest board — and nothing enforces it. Under the **follow** shot that
-constraint relaxes, but a new one appears: the manifest board is world-space at the gate, so it
-leaves the frame while players are out at the belt. Each level also carries a `Clone` marker wired
+spawn points and the gate — and nothing enforces it. Under the **follow** shot that constraint
+relaxes; the orders are HUD cards, so they stay on screen either way. Each level also carries a `Clone` marker wired
 into the camera's `extraTargets` for testing two-player framing solo; it renders, so deactivate it
 before a build. See [services](../services/camera.md).
 
-Stage 1 pays per dispatched flight ([delivery](../mechanics/delivery-and-scoring.md#dispatch-gates-level1)):
-(10 per bag + 1 per second left) × combo. Its thresholds (90 / 180 / 300) assume about two, three
-and five good flights; they are a first guess that wants a playtest. The order timer is 35 s
-(Fitra, 20 Oct 2026; it was 20 s): a pile-to-gate round trip is about 45 m each way, so a solo
-player needs ~10 s per bag. A longer timer also raises the time bonus, so re-check the stars.
+Stage 1 pays 10 per filled order ([delivery](../mechanics/delivery-and-scoring.md)). Its
+thresholds (90 / 180 / 300) were set for the old dispatch payouts and haven't been re-tuned. The
+order timer is 35 s (Fitra, 20 Oct 2026): a pile-to-gate round trip is about 45 m each way, so a
+solo player needs ~10 s per item.
 
 Stage 1 is unlocked by default and the chain runs 1 → 2 → 3 → 4, so the map draws a route between
 every pair of islands. A stage only opens if its scene is ticked in Build Settings
@@ -143,10 +138,34 @@ never enough.
 
 | Config | `sceneName` | Build index | Luggage pool |
 |---|---|---:|---|
-| `LevelConfig_Stage1` | `Level1` | 2 | Red, Green, Yellow |
-| `LevelConfig_Stage2` | `Level2` | 3 | Red, Green, Yellow |
-| `LevelConfig_Stage3` | `Level3` | 4 | Red, Green |
-| `LevelConfig_Stage4` | `Level4` | 5 | Red, Green |
+| `LevelConfig_Stage1` | `Level1` | 2 | Normal Luggage, Box |
+| `LevelConfig_Stage2` | `Level2` | 3 | Normal Luggage, Box |
+| `LevelConfig_Stage3` | `Level3` | 4 | Normal Luggage, Box |
+| `LevelConfig_Stage4` | `Level4` | 5 | Normal Luggage, Box |
+| `LevelConfig_Prototype` | `Prototype` | — (not in build) | Normal Luggage, Box |
+
+**`Scenes/Prototype/Prototype.unity` is the sandbox for new mechanics.** It has its own
+`LevelConfig_Prototype` (`levelId` `prototype`, no `nextLevel`), so a round there never writes a stage's
+save. It isn't in Build Settings or on the map: press Play in it and `DebugAutoJoin` joins two keyboard
+players. Mechanic work done there lands in shared scripts and prefabs, so it reaches Level1–4 too. That
+is expected (Fitra); keep the stages' layouts intact.
+
+**Its map is `Model/Level/LevelPrototype.fbx`** (29 Dec 2026), two mirrored rooms with a wall between
+them. Roots:
+
+| Root | Scale | Holds |
+|---|---:|---|
+| `Level Map` | 0.6 | the FBX. Its own belts, stations, door strips, sliding doors and buttons are deleted from the instance, because prefabs stand in for them |
+| `Functional` | 0.6 | `Baggage Loop` through both rooms, `Baggage Feed` with the spawner (left room), `Gate 1 (Left)`, `Gate 2 (Right)` |
+| `Stations` | 1 | left room: tag machine. Right room: wrapping machine, wrapper box and the tag box, so tags cross on the loop |
+| `Level Colliders` | 0.6 | floor, walls, glass booths, pots, counters |
+
+- **The rooms need each other.** Players can't cross; the wall's door gaps and the booth holes block only
+  the `Player` layer. P1 starts left and P2 right, and an item crosses on the loop or by a throw.
+- Moved from where the FBX has them: the front wall and roof edge are sunk so they don't hide the rooms,
+  the glass booths sit level with the floor, and the counters are low enough to reach a machine on them.
+- The camera is `(20, 35.5, 0)`, 57.5° down, FOV 55 (Fitra).
+- Its lighting, grade and renderer are its own: [the Soft Look](../look.md#the-soft-look-prototype).
 
 Build Settings lists `Menu/MainMenu`, `Menu/ChooseStage` and `Stages/Level1`–`Level4`, all ticked
 (3 Dec 2026). `SceneLoader` loads by name, so no two scenes in the build may share a file name.
@@ -169,8 +188,8 @@ map — plus one line in Build Settings. Do them in this order:
    `GameManager.prefab` (with its `GameHUD`), the spawner, the `PlayerSpawner` and its four spawn
    points, the camera rig, gates and belts — and rebuild the layout. Building one from empty
    instead: one root `Level Context`; a fresh `GameManager.prefab`; a fresh `Prefab/Luggage/Spawner.prefab`; a
-   `PlayerSpawner` with four ordered spawn points; the camera, delivery gates, void coverage,
-   conveyors, and a `WrapperStation` if any gate asks for wrapped lines. A feed belt ends in a
+   `PlayerSpawner` with four ordered spawn points; the camera, one `Gate Cylinder` (the
+   `DeliveryGate`), void coverage, and conveyors. A feed belt ends in a
    `LuggageDropPen` with its root at the belt's end and +X along it; a looping belt needs a
    `LuggageSink` across it instead.
 2. **The config.** Duplicate a `Config/LevelConfig_Stage*.asset` and fill every group in
@@ -199,10 +218,8 @@ map — plus one line in Build Settings. Do them in this order:
 Never place a per-level `AudioManager`, `PlayerSystem`, `SceneLoader`, or `ProgressionService` —
 persistent services bootstrap themselves before any scene loads.
 
-**Content matching:** every colour in `orderColors` must be in the luggage pool or come from a
-paint `RefillStation` in the scene, or a flight that asks for it can never be filled.
-`wrappedLinesPerOrder` above 0 needs a wrap machine (`WrapperStation` or a wrap `RefillStation`).
-**The validator checks neither yet** — check both by hand.
+**Content matching:** every item in `orderItems` must be in `luggagePrefabs`, or an order for it
+can never be filled. The validator checks this.
 
 **Overrides:** keep scene overrides for transform, gate number, intentional turn direction, spawn
 points, and connected interactables. Apply single intended properties from Unity's Overrides
@@ -246,8 +263,7 @@ that swallows red, green or yellow luggage makes the level harder to read.
 - Deck height and uniform scale at every seam.
 - `BeltSurface.physicMaterial` on each solid deck.
 - Triggers cover the visible route, and exit velocity lands on the next surface.
-- Run every pool colour through the route, and a wrapped bag where the level has a wrapper.
-- Station output clearance, and that a processed bag can rejoin the route.
+- Run every pool item (luggage and box) through the route.
 - Sink volumes recycle missed luggage without catching valid deliveries.
 
 ### Play Mode acceptance
@@ -256,7 +272,7 @@ that swallows red, green or yellow luggage makes the level harder to read.
 - correct level name, timer, and pool, with exactly one active HUD;
 - 1–4 real players spawn at distinct points;
 - pause and resume restore `Time.timeScale`;
-- each required station accepts a bag, processes it, and releases a grabbable result;
+- orders appear top-left, and an ordered item carried or thrown into the gate fills one;
 - the team score and delivery count update;
 - results persist stars and unlock, and Continue returns to stage select.
 
@@ -276,12 +292,15 @@ mean it runs but is probably wrong.
 
 **Level wiring** — exactly one `LevelContext` with a config; the config's `sceneName` matches the
 scene it's actually used in; at least one luggage prefab, no empty slots, every entry has a
-`Luggage`; a `GameManager`, `LuggageSpawner`, `LuggageSink`, `PlayerSpawner` with points, and at
-least one `Gate` or `DispatchGate`; unique gate numbers; a `DispatchButton` beside any dispatch gate.
+`Luggage`; a `GameManager`, `LuggageSpawner`, `LuggageSink`, `PlayerSpawner` with points; at least
+one `DeliveryGate`, each with a trigger collider on its own object; `orderItems` not empty, and
+every item in it dropped by some `luggagePrefabs` entry (16 Dec 2026).
 
-**Stations** — each needs its `snapTransform`; either a `sliderTransform` or intake/output anchors,
-never both; and an `Animator` when `animationDriven` (a station with no animator never finishes and
-jams its slot forever).
+**Stations** — each `Station` has a `requiredMaterial` that some `InputStation` in the scene hands
+out, and an `itemSlot` (warning); each `InputStation` has a material.
+
+**Gates and order machines** — no two `DeliveryGate`s share a `number`. With `orderWrapChance` or
+`orderTagChance` above 0, the scene has that machine and an `InputStation` with its material.
 
 **Conveyor seams** — non-zero `moveSpeed`; a turn has its `turnPivot`; uniform scale (a straight
 may be widened along its own X); the
@@ -290,9 +309,9 @@ may be widened along its own X); the
 seam from a deliberately separate run — the archived `DesignScene`'s "Service Spur" was the known
 example.
 
-**Known findings (3 Dec 2026):** Validate All Build Scenes reports 14 belt-stripe errors on
-Carstenz's rotated feed belts (the belt materials only scroll along world axes) and one
-deck-height warning in Level4; no config, pool or gate problems.
+**Known findings (16 Dec 2026, unchanged since 3 Dec):** Validate All Build Scenes reports 14
+belt-stripe errors on Carstenz's rotated feed belts and turns (the belt materials only scroll along
+world axes) and one deck-height warning in Level4; no config, pool or gate problems.
 
 Add a check whenever you catch yourself saying "I forgot to…". Rule of thumb: if the mistake can
 be described numerically or as a missing reference, it belongs here. If it needs eyes — does the
@@ -312,19 +331,16 @@ below two up to two, so a solo run arrived in the level with an extra KeyboardRi
 | P2 | `KeyboardRight` | arrows | Right Shift | `/` | L |
 
 This is the production input path — no `InjectInput`, no placed character clones, no special
-pause branch. Player index, scoring attribution, actions, spawning, station use, and stealing all
-reproduce the shipped setup.
+pause branch. Actions, spawning, stealing and scoring all reproduce the shipped setup.
 
 **Smoke test**
 
 1. Enter Play Mode, wait for the 3–2–1 countdown.
 2. Confirm two players with distinct schemes spawn at distinct points.
 3. Move, dash, grab, steal, drop, and throw.
-4. Use every station.
-5. Deliver with each player and verify separate attribution; deliver a wrong colour and confirm it
-   bounces back.
-6. Pause and resume; confirm `Time.timeScale` returns to 1.
-7. Check the Console for new warnings and errors.
+4. Deliver an ordered item (score +10, its card goes) and an unordered one (it vanishes, no score).
+5. Pause and resume; confirm `Time.timeScale` returns to 1.
+6. Check the Console for new warnings and errors.
 
 ## Archived scenes
 

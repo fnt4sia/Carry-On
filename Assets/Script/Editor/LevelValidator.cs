@@ -9,7 +9,7 @@ namespace CarryOn.EditorTools
 {
     /// <summary>
     /// Checks the things that are easy to forget when authoring a level: missing config,
-    /// stations that do not match the luggage the level actually spawns, zeroed belt
+    /// orders for items the level never spawns, a gate nothing can enter, zeroed belt
     /// speeds, and conveyor seam rules (same uniform scale, same deck height).
     ///
     /// Menu: Carry On > Validate Open Scene / Validate All Build Scenes.
@@ -18,9 +18,6 @@ namespace CarryOn.EditorTools
     /// </summary>
     public static class LevelValidator
     {
-        // Belt deck sits this far above the piece pivot at scale 1. Mating pieces must
-        // agree or the seam steps and luggage catches on the lip.
-        private const float DeckGauge = 4f;
         private const float HeightTolerance = 0.01f;
         private const string BeltSurfaceMaterialName = "BeltSurface";
         private const string BeltShaderName = "Shader Graphs/ConveyorBelt";
@@ -107,6 +104,7 @@ namespace CarryOn.EditorTools
             ValidateStations(scene, report);
             ValidateConveyors(scene, report);
             ValidateGates(scene, report);
+            ValidateOrderMachines(scene, config, report);
         }
 
         private static void ValidateContext(Scene scene, LevelContext context, LevelConfig config, Report report)
@@ -171,45 +169,18 @@ namespace CarryOn.EditorTools
                 if (prefab.GetComponent<Luggage>() == null)
                     report.Error($"{scene.name}: luggage prefab '{prefab.name}' has no Luggage component.", config);
             }
-        }
 
-        private static void ValidateStations(Scene scene, Report report)
-        {
-            foreach (MachineStation station in FindInScene<MachineStation>(scene))
-            {
-                SerializedObject so = new(station);
+            // Every item an order can ask for has to come off the belt, or that order can never be filled.
+            HashSet<ItemType> spawnable = new(config.luggagePrefabs
+                .Where(prefab => prefab != null && prefab.GetComponent<Luggage>() != null)
+                .Select(prefab => prefab.GetComponent<Luggage>().type));
 
-                if (so.FindProperty("snapTransform")?.objectReferenceValue == null)
-                    report.Error($"{station.name}: no snapTransform — luggage has nowhere to dock.", station);
-
-                // A station carries its luggage one of two ways: riding an animated slider, or
-                // walking the intake/output anchors in code. Having neither leaves the bag parked
-                // on the snap point for the whole cycle; having both makes them fight in LateUpdate.
-                bool hasSlider = so.FindProperty("sliderTransform")?.objectReferenceValue != null;
-                bool hasAnchorWalk = so.FindProperty("intakeTransform")?.objectReferenceValue != null
-                    || so.FindProperty("outputTransform")?.objectReferenceValue != null;
-
-                if (!hasSlider && !hasAnchorWalk)
-                {
-                    report.Error(
-                        $"{station.name}: no sliderTransform and no intake/output anchors — " +
-                        "the bag never moves through the machine.", station);
-                }
-                else if (hasSlider && hasAnchorWalk)
-                {
-                    report.Error(
-                        $"{station.name}: has both a sliderTransform and intake/output anchors — " +
-                        "the slider follow in LateUpdate will fight the anchor walk. Pick one.", station);
-                }
-
-                bool animationDriven = so.FindProperty("animationDriven")?.boolValue ?? true;
-                if (animationDriven && so.FindProperty("machineAnimator")?.objectReferenceValue == null)
-                {
-                    report.Error(
-                        $"{station.name}: animationDriven is on but no Animator is assigned — " +
-                        "it will never finish processing and the slot will stay occupied.", station);
-                }
-            }
+            if (config.orderItems == null || config.orderItems.Count == 0)
+                report.Error($"{scene.name}: '{config.name}' has no orderItems — no order can ever be made.", config);
+            else
+                foreach (ItemType item in config.orderItems.Distinct())
+                    if (!spawnable.Contains(item))
+                        report.Error($"{scene.name}: '{config.name}' orders {item}, but no luggagePrefabs entry is a {item}.", config);
         }
 
         /// <summary>
@@ -238,18 +209,16 @@ namespace CarryOn.EditorTools
                 if (isTurn && so.FindProperty("turnPivot")?.objectReferenceValue == null)
                     report.Error($"{conveyor.name}: Turn shape but no turnPivot — it will steer straight through the corner.", conveyor);
 
-                // A straight may be widened along its own X: what mates with the next piece is its
-                // deck height (Y) and length (Z), and those still match. A turn must stay uniform,
-                // or the arc it steers along no longer fits its mesh.
+                // A straight may be stretched along its own X or Z: what mates with the next piece is
+                // its deck height, checked below. A turn must stay uniform, or the arc it steers
+                // along no longer fits its mesh.
                 Vector3 scale = conveyor.transform.lossyScale;
                 bool uniform = Approximately(scale.x, scale.y) && Approximately(scale.y, scale.z);
-                bool widenedStraight = !isTurn && Approximately(scale.y, scale.z);
-                if (!uniform && !widenedStraight)
+                if (isTurn && !uniform)
                 {
                     report.Error(
-                        $"{conveyor.name}: non-uniform scale {Format(scale)}. Conveyor pieces must be uniformly scaled " +
-                        "(a straight may be widened along its own X) or the deck height and seam will not match " +
-                        "neighbouring pieces.", conveyor);
+                        $"{conveyor.name}: non-uniform scale {Format(scale)}. A turn must be uniformly scaled or the arc it " +
+                        "steers along will not fit its mesh.", conveyor);
                 }
 
                 if (!HasBeltSurfaceMaterial(conveyor))
@@ -261,7 +230,9 @@ namespace CarryOn.EditorTools
 
                 ValidateBeltStripes(conveyor, report);
 
-                float deckHeight = conveyor.transform.position.y + DeckGauge * scale.y;
+                // The deck is level with the piece's pivot. Mating pieces must agree or the seam steps
+                // and luggage catches on the lip.
+                float deckHeight = conveyor.transform.position.y;
                 float rounded = Mathf.Round(deckHeight * 100f) / 100f;
                 deckHeights.TryGetValue(rounded, out int count);
                 deckHeights[rounded] = count + 1;
@@ -335,46 +306,62 @@ namespace CarryOn.EditorTools
             return false;
         }
 
+        // A station is useless without its material, and so is one whose material no input station
+        // in the scene hands out.
+        private static void ValidateStations(Scene scene, Report report)
+        {
+            HashSet<StationMaterial> handedOut = new();
+            foreach (InputStation input in FindInScene<InputStation>(scene))
+            {
+                if (input.Material == null)
+                    report.Error($"{input.name}: InputStation has no material to hand out.", input);
+                else
+                    handedOut.Add(input.Material);
+            }
+
+            foreach (Station station in FindInScene<Station>(scene))
+            {
+                if (station.RequiredMaterial == null)
+                    report.Error($"{station.name}: Station has no requiredMaterial — it can never be stocked.", station);
+                else if (!handedOut.Contains(station.RequiredMaterial))
+                    report.Error($"{station.name}: no InputStation in the scene hands out '{station.RequiredMaterial.name}'.", station);
+
+                if (ReadObject<Transform>(station, "itemSlot") == null)
+                    report.Warn($"{station.name}: Station has no itemSlot — items will sit at its pivot.", station);
+            }
+        }
+
         private static void ValidateGates(Scene scene, Report report)
         {
-            List<Gate> gates = FindInScene<Gate>(scene);
-            Dictionary<int, Gate> byNumber = new();
-
-            foreach (Gate gate in gates)
+            List<DeliveryGate> gates = FindInScene<DeliveryGate>(scene);
+            if (gates.Count == 0)
             {
-                int number = gate.GateNumber;
-                if (byNumber.TryGetValue(number, out Gate existing))
-                {
-                    report.Error(
-                        $"{gate.name}: gate number {number} is already used by '{existing.name}'. " +
-                        "Destination routing needs unique numbers.", gate);
-                    continue;
-                }
-
-                byNumber.Add(number, gate);
+                report.Error($"{scene.name}: no DeliveryGate — items can never be delivered.", null);
+                return;
             }
 
-            // Level1's booth gates. Numbered in their own space: the two kinds never share a scene.
-            List<DispatchGate> dispatchGates = FindInScene<DispatchGate>(scene);
-            Dictionary<int, DispatchGate> dispatchByNumber = new();
-            foreach (DispatchGate gate in dispatchGates)
+            foreach (DeliveryGate gate in gates)
             {
-                if (dispatchByNumber.TryGetValue(gate.GateNumber, out DispatchGate existing))
-                {
-                    report.Error(
-                        $"{gate.name}: gate number {gate.GateNumber} is already used by '{existing.name}'.", gate);
-                    continue;
-                }
-
-                dispatchByNumber.Add(gate.GateNumber, gate);
-
-                if (FindInScene<DispatchButton>(scene).Count == 0)
-                    report.Error($"{gate.name}: no {nameof(DispatchButton)} in the scene — this gate can only " +
-                                 "ever time out.", gate);
+                if (!gate.GetComponents<Collider>().Any(collider => collider.isTrigger))
+                    report.Error($"{gate.name}: DeliveryGate has no trigger collider on its own object — nothing can enter it.", gate);
             }
 
-            if (gates.Count == 0 && dispatchGates.Count == 0)
-                report.Error($"{scene.name}: no delivery Gate — luggage can never be scored.", null);
+            // Gates are told apart by number.
+            foreach (IGrouping<int, DeliveryGate> same in gates.GroupBy(gate => gate.Number).Where(group => group.Count() > 1))
+                report.Error($"{scene.name}: {same.Count()} DeliveryGates share number {same.Key} — each gate needs its own.", same.First());
+        }
+
+        // Orders that ask for wrapping or a tag need a machine that does it. ValidateStations checks that
+        // the machine's material is handed out.
+        private static void ValidateOrderMachines(Scene scene, LevelConfig config, Report report)
+        {
+            if (config == null)
+                return;
+
+            if (config.orderWrapChance > 0f && FindInScene<WrappingMachine>(scene).Count == 0)
+                report.Error($"{scene.name}: '{config.name}' has orders that need wrapping but there is no WrappingMachine — they can never be filled.", null);
+            if (config.orderTagChance > 0f && FindInScene<TagMachine>(scene).Count == 0)
+                report.Error($"{scene.name}: '{config.name}' has orders that need a tag but there is no TagMachine — they can never be filled.", null);
         }
 
         private static List<T> FindInScene<T>(Scene scene) where T : Component

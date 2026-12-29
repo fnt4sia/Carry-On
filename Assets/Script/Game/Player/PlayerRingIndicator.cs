@@ -14,9 +14,9 @@ using UnityEngine.InputSystem;
 public class PlayerRingIndicator : MonoBehaviour
 {
     [Header("Look")]
-    [Tooltip("Ring opacity. Low on purpose — this sits under the player all game and " +
-             "must not compete with the luggage.")]
-    [SerializeField, Range(0f, 1f)] private float alpha = 0.35f;
+    [Tooltip("Ring opacity. High on purpose: from the round's steep camera the ring is what finds " +
+             "a player whose body blends into the floor.")]
+    [SerializeField, Range(0f, 1f)] private float alpha = 0.85f;
     [Tooltip("Height above the character's feet, enough to clear the floor without z-fighting.")]
     [SerializeField, Min(0f)] private float groundOffset = 0.02f;
 

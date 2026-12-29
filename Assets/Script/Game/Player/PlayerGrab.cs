@@ -3,22 +3,29 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Per-player grab / throw / station-use controller. Reads the Grab and UseStation
-// input, casts for grabbable luggage, builds a ConfigurableJoint to carry it, animates
-// the carry alignment, handles throw-charge timing, and routes placement into stations.
+// Per-player grab / throw / station controller. Reads the Grab and UseStation input, routes Grab
+// to a nearby Station or InputStation first, casts for grabbable items, builds a ConfigurableJoint
+// to carry one, animates the carry alignment, handles throw-charge timing, and pulls levers on
+// UseStation.
 public class PlayerGrab : MonoBehaviour
 {
     [Header("Detection and Alignment")]
     [SerializeField, Min(0f)] private float grabRadius = 1.4f;
-    [SerializeField, Min(0f)] private float grabAlignDuration = 1.25f;
+    [SerializeField, Min(0f)] private float grabAlignDuration = 0.6f;
 
     [Header("Throw")]
     [SerializeField, Min(0f)] private float throwMinHoldTime = 0.25f;
     [SerializeField, Min(0f)] private float throwMaxHoldTime = 1.5f;
-    [SerializeField, Min(0f)] private float throwMinForce = 200f;
-    [SerializeField, Min(0f)] private float throwMaxForce = 800f;
-    [SerializeField, Min(0f)] private float throwMinUpForce = 100f;
-    [SerializeField, Min(0f)] private float throwMaxUpForce = 400f;
+    [Tooltip("How far ahead of the player a thrown item first lands, on level floor, at the shortest " +
+             "and longest hold. The same for every item, whatever it weighs.")]
+    [SerializeField, Min(0f)] private float throwMinDistance = 5f;
+    [SerializeField, Min(0f)] private float throwMaxDistance = 50f;
+    [Tooltip("Upward speed (m/s) at the shortest and longest hold: how high the throw arcs.")]
+    [SerializeField, Min(0f)] private float throwMinRise = 3.3f;
+    [SerializeField, Min(0f)] private float throwMaxRise = 13.3f;
+    [Tooltip("Seconds the item takes to rise once a throw starts charging. The wind-up clip has the " +
+             "hands up at 0.33 s.")]
+    [SerializeField, Min(0.01f)] private float liftTime = 0.3f;
 
     [Header("Bridge Collider")]
     [SerializeField, Min(0f)] private float bridgeWidth = 2f;
@@ -44,7 +51,7 @@ public class PlayerGrab : MonoBehaviour
     [Header("Joint Projection and Break")]
     [SerializeField, Min(0f)] private float jointProjectionDistance = 0.05f;
     [SerializeField, Min(0f)] private float jointProjectionAngle = 5f;
-    [SerializeField, Min(0f)] private float jointBreakForce = 10000f;
+    [SerializeField, Min(0f)] private float jointBreakForce = 15000f;
     [SerializeField, Min(0f)] private float jointBreakTorque = 2500f;
 
     [SerializeField] private Transform grabPoint;
@@ -72,14 +79,27 @@ public class PlayerGrab : MonoBehaviour
     private float grabInputHoldTime;
     private bool throwChargeStarted;
 
-    // The machine this player is currently working with the grab button held. While this is set
-    // the press drives the machine instead of grabbing, dropping or charging a throw.
-    private MachineStation crankedStation;
+    // The station this player is working with Grab held. While set, the held button drives the
+    // station instead of grabbing, dropping or charging a throw.
+    private Station workingStation;
     private AudioSource throwBuildUpAudioSource;
 
     private ConfigurableJoint configurableJoint;
     private Luggage luggageHeld;
     private Rigidbody objectRigidbody;
+
+    private HoldPose holdPose;
+    private Vector3 heldPoint;      // where the joint holds the item, in the item's local space
+    private Vector3 pointToCentre;  // from there to the item's middle, in metres along the item's axes
+    private Quaternion heldTurn;    // how the item is turned in the hands
+    private Vector3 heldSize;
+    private float lift;             // 0 = carried in front, 1 = raised for the throw
+
+    // How long a picked-up item has to stay straight before it's held by its near side.
+    private const float SettleTime = 0.2f;
+
+    // A raised item overlaps the player's capsule, so it only collides with them again once thrown clear.
+    private const float ThrowClearTime = 0.3f;
 
     private GameObject bridgeObject;
     private BoxCollider bridgeBoxCollider;
@@ -101,19 +121,15 @@ public class PlayerGrab : MonoBehaviour
     private Vector3 originalCenterOfMass;
     private bool hasShiftedCoM;
 
-    // True while a throw is actually charging: Grab held past the drop window with a case
-    // in hand. PlayerHandIK reads this to let the wind-up clip show through the torso
-    // instead of holding the carry pose.
-    public bool IsChargingThrow => throwChargeStarted && luggageHeld != null;
-
     // Kept as properties so a max typed below its min still yields a usable range rather
     // than a negative one.
     private float ThrowMaxHoldTime => Mathf.Max(throwMinHoldTime, throwMaxHoldTime);
-    private float ThrowMaxForce => Mathf.Max(throwMinForce, throwMaxForce);
-    private float ThrowMaxUpForce => Mathf.Max(throwMinUpForce, throwMaxUpForce);
+    private float ThrowMaxDistance => Mathf.Max(throwMinDistance, throwMaxDistance);
+    private float ThrowMaxRise => Mathf.Max(throwMinRise, throwMaxRise);
 
     private void OnDisable()
     {
+        workingStation = null;
         Drop();
     }
 
@@ -139,19 +155,19 @@ public class PlayerGrab : MonoBehaviour
 
     void Update()
     {
+        if (GameManager.IsWaitingToStart) return;
+
         bool grabDown = grabAction.WasPressedThisFrame();
         bool grabUp   = grabAction.WasReleasedThisFrame();
         Luggage candidate = luggageHeld == null ? FindBestGrabCandidate() : null;
 
-        // Grab is also the machine button. A press near a machine loads the bag you are carrying,
-        // and holding it afterwards works the machine — so one button covers carry, load and crank
-        // the way Overcooked does. Handled before the normal grab logic so loading a bag never
-        // starts a throw charge and cranking never grabs the bag back out.
-        if (!ProcessStationInput(grabDown, grabUp))
+        // Grab is also the station button, Overcooked-style. Handled before normal grabbing, so putting
+        // something on a station never starts a throw charge and working one never grabs.
+        if (!ProcessStationInput(grabDown, grabAction.IsPressed()))
             ProcessGrabInput(grabDown, grabUp, candidate);
 
-        // Legacy secondary button: still loads a station and still pulls levers.
-        if (useStationAction.WasPressedThisFrame() && !TryUseStation())
+        // Secondary button: only pulls levers.
+        if (useStationAction.WasPressedThisFrame())
             TryUseLever();
 
         // Arrow charge visual (runs in all scenes). Arrow is optional: a body prefab
@@ -217,7 +233,9 @@ public class PlayerGrab : MonoBehaviour
                 float clampedHoldTime = Mathf.Clamp(grabInputHoldTime, throwMinHoldTime, ThrowMaxHoldTime);
                 float holdRange = Mathf.Max(0.01f, ThrowMaxHoldTime - throwMinHoldTime);
                 float t = (clampedHoldTime - throwMinHoldTime) / holdRange;
-                Throw(Mathf.Lerp(throwMinForce, ThrowMaxForce, t), Mathf.Lerp(throwMinUpForce, ThrowMaxUpForce, t));
+                // Distance grows a little slower than the hold, so short throws stay easy to place.
+                Throw(Mathf.Lerp(throwMinDistance, ThrowMaxDistance, Mathf.Pow(t, 1.5f)),
+                      Mathf.Lerp(throwMinRise, ThrowMaxRise, t));
             }
             else
             {
@@ -232,81 +250,82 @@ public class PlayerGrab : MonoBehaviour
             TryGrab(candidate);
     }
 
-    // Returns true when the grab button was consumed by a machine this frame.
-    private bool ProcessStationInput(bool grabDown, bool grabUp)
+    // Returns true when the Grab button was used by a station this frame.
+    //   carrying, at a station     -> put the material in, or put the item on the slot
+    //   empty-handed, at a station -> hold to work it if it's stocked, otherwise take the item off
+    //   empty-handed, at an input  -> take a fresh material into your hands
+    private bool ProcessStationInput(bool grabDown, bool grabHeld)
     {
-        if (grabUp && crankedStation != null)
+        if (workingStation != null)
         {
-            // Letting go pauses the machine. Progress stays banked.
-            crankedStation = null;
-            isGrabInputHeld = false;
-            grabInputHoldTime = 0f;
-            return true;
-        }
-
-        if (crankedStation != null)
-        {
-            // Walking away, or the machine finishing, ends the session on its own.
-            if (!crankedStation.IsAwaitingCrank || !IsWithinReach(crankedStation.transform))
-            {
-                crankedStation = null;
-                return true;
-            }
-
-            crankedStation.AddCrankProgress(Time.deltaTime);
+            // Letting go, the use finishing, or walking away all end the session. Progress is kept.
+            if (grabHeld && workingStation.CanWork && IsInReach(workingStation))
+                workingStation.AddWork(Time.deltaTime);
+            else
+                workingStation = null;
             return true;
         }
 
         if (!grabDown)
             return false;
 
+        Station station = FindNearestInReach<Station>();
+
         if (luggageHeld != null)
         {
-            MachineStation loaded = TryLoadStation();
-            if (loaded == null)
+            if (station == null)
                 return false;
 
-            // Keep the press alive into the crank, so loading and working the machine are one
-            // continuous hold rather than two separate presses.
-            if (loaded.IsAwaitingCrank)
-                crankedStation = loaded;
+            return luggageHeld.TryGetComponent(out StationMaterial material)
+                ? station.TryAddMaterial(material)
+                : station.TryPlace(luggageHeld);
+        }
+
+        if (station != null && station.HasItem)
+        {
+            if (station.CanWork)
+            {
+                workingStation = station;
+                station.AddWork(Time.deltaTime);
+            }
+            else
+            {
+                TryGrab(station.Take());
+            }
             return true;
         }
 
-        // Empty-handed at a gate's dispatch button: press it rather than grabbing. Only empty-handed,
-        // so a player carrying a bag into the gate beside the button can still drop or throw it.
-        if (TryPressDispatchButton())
-            return true;
-
-        // Empty-handed at a loaded machine: start working it rather than grabbing.
-        MachineStation waiting = FindStationAwaitingCrank();
-        if (waiting == null)
+        InputStation input = FindNearestInReach<InputStation>();
+        if (input == null)
             return false;
 
-        crankedStation = waiting;
-        crankedStation.AddCrankProgress(Time.deltaTime);
+        TryGrab(input.Dispense(grabPoint.position, grabPoint.rotation));
         return true;
     }
 
-    private MachineStation FindStationAwaitingCrank()
+    private T FindNearestInReach<T>() where T : Component
     {
         int hitCount = Physics.OverlapSphereNonAlloc(grabPoint.position, grabRadius, nearbyHits);
-        MachineStation found = null;
+        T nearest = null;
+        float nearestDistance = float.PositiveInfinity;
         for (int i = 0; i < hitCount; i++)
         {
             Collider hit = nearbyHits[i];
             nearbyHits[i] = null;
-            if (found != null) continue;
+            T found = hit != null ? hit.GetComponentInParent<T>() : null;
+            if (found == null) continue;
 
-            MachineStation station = hit != null ? hit.GetComponentInParent<MachineStation>() : null;
-            if (station != null && station.IsAwaitingCrank)
-                found = station;
+            float distance = (found.transform.position - grabPoint.position).sqrMagnitude;
+            if (distance >= nearestDistance) continue;
+
+            nearest = found;
+            nearestDistance = distance;
         }
 
-        return found;
+        return nearest;
     }
 
-    private bool IsWithinReach(Transform target)
+    private bool IsInReach(Component target)
     {
         int hitCount = Physics.OverlapSphereNonAlloc(grabPoint.position, grabRadius, nearbyHits);
         bool inReach = false;
@@ -314,10 +333,7 @@ public class PlayerGrab : MonoBehaviour
         {
             Collider hit = nearbyHits[i];
             nearbyHits[i] = null;
-            if (inReach || hit == null) continue;
-
-            MachineStation station = hit.GetComponentInParent<MachineStation>();
-            if (station != null && station.transform == target)
+            if (!inReach && hit != null && hit.GetComponentInParent(target.GetType()) == target)
                 inReach = true;
         }
 
@@ -355,7 +371,7 @@ public class PlayerGrab : MonoBehaviour
             nearbyHits[i] = null;
             if (!Luggage.TryGetFromCollider(hit, out Luggage luggage)
                 || luggage.Body == null
-                || luggage.IsInStation)
+                || luggage.IsOnStation)
                 continue;
 
             Vector3 toTarget = luggage.Body.worldCenterOfMass - grabPoint.position;
@@ -396,7 +412,9 @@ public class PlayerGrab : MonoBehaviour
         EnableBridgeCollider();
     }
 
-    private void Throw(float forwardForce, float upForce)
+    // Speed is worked out from where the item should land, not from a push: the same push sent a 2 kg
+    // tag fifteen times faster than a 30 kg suitcase.
+    private void Throw(float distance, float rise)
     {
         if (configurableJoint != null && objectRigidbody != null)
         {
@@ -416,8 +434,7 @@ public class PlayerGrab : MonoBehaviour
             Destroy(configurableJoint);
             configurableJoint = null;
 
-            Vector3 throwDir = grabPoint.forward.normalized * forwardForce + Vector3.up * upForce;
-            objectRigidbody.AddForce(throwDir, ForceMode.Impulse);
+            objectRigidbody.linearVelocity = ThrowVelocity(distance, rise);
             StopThrowBuildUpAudio();
             AudioManager.Instance?.PlaySFX(Sfx.PlayerThrow);
 
@@ -427,106 +444,124 @@ public class PlayerGrab : MonoBehaviour
         }
     }
 
+    // The velocity that lands the item's underside on the player's floor, `distance` ahead of them.
+    private Vector3 ThrowVelocity(float distance, float rise)
+    {
+        Vector3 centre = objectRigidbody.transform.TransformPoint(heldPoint) + objectRigidbody.transform.rotation * pointToCentre;
+        float drop = Mathf.Max(0f, centre.y - heldSize.y * 0.5f - transform.position.y);
+
+        float gravity = -Physics.gravity.y;
+        float airTime = (rise + Mathf.Sqrt(rise * rise + 2f * gravity * drop)) / gravity;
+
+        Vector3 forward = transform.forward;
+        float alreadyAhead = Vector3.Dot(centre - transform.position, forward);
+        float travel = Mathf.Max(0f, distance - alreadyAhead);
+        return forward * (travel / Mathf.Max(0.05f, airTime)) + Vector3.up * rise;
+    }
+
+    // Raises the held item while a throw charges. PlayerMovement calls it inside its own step, so the
+    // item is carried up along with the player's movement instead of being dragged by the joint.
+    public void StepLift(float deltaTime)
+    {
+        lift = Mathf.MoveTowards(lift, throwChargeStarted ? 1f : 0f, deltaTime / liftTime);
+        PlaceAnchor();
+    }
+
+    private void PlaceAnchor()
+    {
+        grabAnchor.localPosition = holdPose.Anchor(Mathf.SmoothStep(0f, 1f, lift)) + HoldOffset();
+        if (configurableJoint != null)
+            configurableJoint.anchor = grabPoint.InverseTransformPoint(grabAnchor.position);
+    }
+
+    // From the hold pose's anchor to the held point, in player space. It keeps the item's middle straight
+    // ahead and its near side always at the same place: a box picked up sideways starts further out and
+    // comes in as it turns, instead of turning through the body. Zero once it's straight.
+    private Vector3 HoldOffset()
+    {
+        Vector3 toPlayer = Quaternion.Inverse(heldTurn) * Vector3.forward;
+        float reach = 0.5f * (Mathf.Abs(toPlayer.x) * heldSize.x + Mathf.Abs(toPlayer.y) * heldSize.y + Mathf.Abs(toPlayer.z) * heldSize.z);
+        return Vector3.forward * reach - heldTurn * pointToCentre;
+    }
+
+    // Where PlayerHandIK should put a wrist. Follows the item itself, so the hands stay on it when it
+    // sways or is still on its way up from the floor.
+    public Vector3 GetWristTarget(bool right)
+    {
+        Vector3 nearFace = luggageHeld.transform.TransformPoint(heldPoint) - transform.TransformVector(HoldOffset());
+        return nearFace + transform.TransformVector(holdPose.WristFromAnchor(Mathf.SmoothStep(0f, 1f, lift), right));
+    }
+
     private void LightLuggageGrab()
     {
-        Quaternion startWorldRotation = objectRigidbody.transform.rotation;
-
-        Bounds localBounds = ComputeLuggageLocalBounds(luggageHeld);
-        float startYaw = startWorldRotation.eulerAngles.y;
-
-        // Always align luggage with the player (normal pose). Connect at the back face (min.z)
-        // so the luggage body extends forward, away from the player.
-        Quaternion playerRot = grabPoint.rotation;
-        float endYaw = playerRot.eulerAngles.y;
-
-        Vector3 localGrabPoint = new Vector3(localBounds.center.x, localBounds.center.y, localBounds.min.z);
+        Bounds localBounds = luggageHeld.LocalBounds;
+        heldSize = Vector3.Scale(localBounds.size, luggageHeld.transform.lossyScale);
+        holdPose = new HoldPose(heldSize);
+        lift = 0f;
+        heldTurn = CurrentHeldTurn();
 
         if (!hasShiftedCoM)
         {
             originalCenterOfMass = objectRigidbody.centerOfMass;
+            hasShiftedCoM = true;
         }
-        objectRigidbody.centerOfMass = localGrabPoint;
-        hasShiftedCoM = true;
 
-        CreateGrabJoint(localGrabPoint);
-
-        Quaternion alignTarget = Quaternion.Inverse(startWorldRotation) * playerRot;
-
-        StartCoroutine(GrabRotationAnimation(startWorldRotation, startYaw, endYaw, alignTarget));
+        HoldBy(localBounds.center);
+        CreateGrabJoint(heldPoint);
+        StartCoroutine(StraightenHeldItem(configurableJoint, localBounds));
     }
 
-    private IEnumerator GrabRotationAnimation(Quaternion startWorldRotation, float startYaw, float endYaw, Quaternion alignTarget)
+    private Quaternion CurrentHeldTurn() =>
+        Quaternion.Inverse(grabPoint.rotation) * objectRigidbody.transform.rotation;
+
+    private void HoldBy(Vector3 localPoint)
     {
-        // Pick the yaw arc that never swings the luggage to point back at the player.
-        // "Dangerous" yaw = endYaw + 180° (luggage front aimed at player).
-        float dangerousYaw      = endYaw + 180f;
-        float diff              = Mathf.DeltaAngle(startYaw, endYaw);          // shortest signed arc
-        float dangerRelToStart  = Mathf.DeltaAngle(startYaw, dangerousYaw);
+        Vector3 scale = luggageHeld.transform.lossyScale;
+        heldPoint = localPoint;
+        pointToCentre = Vector3.Scale(luggageHeld.LocalBounds.center - localPoint, scale);
+        // Balanced on the joint, so the item hangs level. centerOfMass ignores the transform's scale.
+        objectRigidbody.centerOfMass = Vector3.Scale(localPoint, scale);
+        if (configurableJoint != null)
+            configurableJoint.connectedAnchor = localPoint;
+        PlaceAnchor();
+    }
 
-        // Check whether the shortest arc passes through the dangerous direction.
-        bool shortPathCrossesDanger = diff > 0f
-            ? (dangerRelToStart > 0f && dangerRelToStart < diff)
-            : (dangerRelToStart < 0f && dangerRelToStart > diff);
+    // Turns the item upright and square to the player, back or front first, whichever is nearer to how it
+    // lies now, so it never turns more than about a quarter. It's held by its middle for this, which turns
+    // easily and stays clear of the body, then by its near side, which gives way at walls instead of being
+    // pulled through them. Turns are relative to grabPoint, so it works while the player turns too.
+    private IEnumerator StraightenHeldItem(ConfigurableJoint joint, Bounds localBounds)
+    {
+        Quaternion start = heldTurn;
+        Quaternion turnedAround = Quaternion.Euler(0f, 180f, 0f);
+        bool backFirst = Quaternion.Angle(start, Quaternion.identity) <= Quaternion.Angle(start, turnedAround);
+        Quaternion end = backFirst ? Quaternion.identity : turnedAround;
 
-        // If it does, use the longer arc (opposite direction) to go around the outside.
-        float totalYawDelta = shortPathCrossesDanger ? diff - Mathf.Sign(diff) * 360f : diff;
-
+        float duration = Mathf.Max(0.01f, grabAlignDuration);
         float elapsed = 0f;
-
-        while (elapsed < grabAlignDuration)
+        float straightTime = 0f;
+        // A heavy item swings past straight and back, so it has to stay there for a moment. Something in
+        // the way can keep it from ever getting there, so it isn't waited for forever.
+        while (straightTime < SettleTime && elapsed < duration * 3f)
         {
-            if (configurableJoint == null || luggageHeld == null) yield break;
-
-            float t = grabAlignDuration > 0f ? elapsed / grabAlignDuration : 1f;
-            t = t * t * (3f - 2f * t); // smoothstep
-
-            // Animate only yaw; pitch/roll correction is left to the angular spring drive.
-            float currentYaw = startYaw + totalYawDelta * t;
-            Quaternion desiredWorldRot = Quaternion.Euler(0f, currentYaw, 0f);
-            // targetRotation = Inverse(startWorldRot) * desiredWorldRot encodes the delta
-            // the joint needs to apply on top of its captured initial relative rotation.
-            configurableJoint.targetRotation = Quaternion.Inverse(startWorldRotation) * desiredWorldRot;
+            yield return null;
+            if (joint == null) yield break;
 
             elapsed += Time.deltaTime;
-            yield return null;
+            heldTurn = CurrentHeldTurn();
+            straightTime = Quaternion.Angle(heldTurn, end) < 5f ? straightTime + Time.deltaTime : 0f;
+            // The joint wants the turn from where it started, not the pose itself.
+            joint.targetRotation = Quaternion.Slerp(start, end, Mathf.SmoothStep(0f, 1f, elapsed / duration))
+                                 * Quaternion.Inverse(start);
         }
 
-        if (configurableJoint != null)
-            configurableJoint.targetRotation = alignTarget;
+        heldTurn = end;
+        Vector3 nearSide = localBounds.center;
+        nearSide.z = backFirst ? localBounds.min.z : localBounds.max.z;
+        HoldBy(nearSide);
     }
 
-    private static Bounds ComputeLuggageLocalBounds(Luggage luggage)
-    {
-        var meshFilters = luggage.GetComponentsInChildren<MeshFilter>();
-        Bounds combined = new Bounds(Vector3.zero, Vector3.one);
-        bool initialized = false;
-        Matrix4x4 worldToLuggageLocal = luggage.transform.worldToLocalMatrix;
-
-        foreach (var mf in meshFilters)
-        {
-            if (mf.sharedMesh == null) continue;
-            Bounds meshBounds = mf.sharedMesh.bounds;
-            Matrix4x4 meshToLuggage = worldToLuggageLocal * mf.transform.localToWorldMatrix;
-
-            Vector3 min = meshBounds.min;
-            Vector3 max = meshBounds.max;
-            for (int i = 0; i < 8; i++)
-            {
-                Vector3 corner = new Vector3(
-                    (i & 1) == 0 ? min.x : max.x,
-                    (i & 2) == 0 ? min.y : max.y,
-                    (i & 4) == 0 ? min.z : max.z);
-                Vector3 inLuggageLocal = meshToLuggage.MultiplyPoint3x4(corner);
-
-                if (!initialized) { combined = new Bounds(inLuggageLocal, Vector3.zero); initialized = true; }
-                else combined.Encapsulate(inLuggageLocal);
-            }
-        }
-
-        return combined;
-    }
-
-    private void CreateGrabJoint(Vector3 localGrabPoint)
+    private void CreateGrabJoint(Vector3 localHoldPoint)
     {
         configurableJoint = grabPoint.gameObject.AddComponent<ConfigurableJoint>();
 
@@ -559,7 +594,7 @@ public class PlayerGrab : MonoBehaviour
         configurableJoint.linearLimitSpring = limitSpring;
 
         configurableJoint.autoConfigureConnectedAnchor = false;
-        configurableJoint.connectedAnchor = localGrabPoint;
+        configurableJoint.connectedAnchor = localHoldPoint;
         // anchor is in the joint's own local space (the joint lives on grabPoint), so
         // convert grabAnchor into that space. Using grabAnchor.localPosition directly
         // would be root-space and get multiplied by grabPoint's scale.
@@ -627,24 +662,39 @@ public class PlayerGrab : MonoBehaviour
 
         if (heldLuggageColliders != null)
         {
-            foreach (var col in heldLuggageColliders)
-            {
-                if (col != null)
-                {
-                    Physics.IgnoreCollision(bridgeBoxCollider, col, false);
-                    foreach (var pc in playerColliders)
-                        Physics.IgnoreCollision(pc, col, false);
-                }
-            }
+            if (lift > 0f && isActiveAndEnabled)
+                StartCoroutine(CollideOnceClear(luggageHeld, heldLuggageColliders));
+            else
+                CollideWithPlayer(heldLuggageColliders);
             heldLuggageColliders = null;
         }
 
         bridgeObject.SetActive(false);
     }
 
+    private IEnumerator CollideOnceClear(Luggage item, Collider[] itemColliders)
+    {
+        yield return new WaitForSeconds(ThrowClearTime);
+        if (item == null || item != luggageHeld) // not if it was caught again meanwhile
+            CollideWithPlayer(itemColliders);
+    }
+
+    private void CollideWithPlayer(Collider[] itemColliders)
+    {
+        foreach (var col in itemColliders)
+        {
+            if (col == null || !col.gameObject.activeInHierarchy) continue;
+
+            Physics.IgnoreCollision(bridgeBoxCollider, col, false);
+            foreach (var pc in playerColliders)
+                Physics.IgnoreCollision(pc, col, false);
+        }
+    }
+
     private void UpdateBridgeCollider()
     {
         if (luggageHeld == null || bridgeBoxCollider == null) return;
+        if (lift > 0f) return; // stays where the item was carried, not up in the air
         if (!bridgeObject.activeSelf && !bridgePending) return;
 
         Vector3 anchorPos = grabAnchor.position;
@@ -709,52 +759,6 @@ public class PlayerGrab : MonoBehaviour
 
         float arrowZPos = Mathf.Lerp(ArrowMinZPos, ArrowMaxZPos, t);
         Arrow.transform.localPosition = new Vector3(0, ArrowHeight, arrowZPos);
-    }
-
-    private bool TryUseStation() => TryLoadStation() != null;
-
-    // Puts the carried bag into a nearby machine. Returns the machine it went into, so the caller
-    // can carry the same button press straight on into cranking it.
-    private MachineStation TryLoadStation()
-    {
-        if (luggageHeld == null) return null;
-
-        int hitCount = Physics.OverlapSphereNonAlloc(grabPoint.position, grabRadius, nearbyHits);
-        MachineStation loaded = null;
-        for (int i = 0; i < hitCount; i++)
-        {
-            Collider hit = nearbyHits[i];
-            nearbyHits[i] = null;
-            if (loaded != null || hit == null) continue;
-
-            MachineStation station = hit.GetComponentInParent<MachineStation>();
-            if (station == null || station.IsOccupied) continue;
-            if (!station.CanAccept(luggageHeld)) continue;
-
-            // TryPlace will DropAllGrabbers on the luggage, which nullifies luggageHeld via Drop()
-            if (station.TryPlace(luggageHeld))
-                loaded = station;
-        }
-
-        return loaded;
-    }
-
-    private bool TryPressDispatchButton()
-    {
-        int hitCount = Physics.OverlapSphereNonAlloc(grabPoint.position, grabRadius, nearbyHits);
-        DispatchButton button = null;
-        for (int i = 0; i < hitCount; i++)
-        {
-            Collider hit = nearbyHits[i];
-            nearbyHits[i] = null;
-            if (button == null && hit != null)
-                button = hit.GetComponentInParent<DispatchButton>();
-        }
-
-        if (button == null) return false;
-
-        button.Press();
-        return true;
     }
 
     private bool TryUseLever()

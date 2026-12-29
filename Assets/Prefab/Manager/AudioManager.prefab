@@ -87,7 +87,7 @@ MonoBehaviour:
     maxPitch: 1
   - name: Start
     clip: {fileID: 8300000, guid: bb76e100d50d01b48827a6518c4c8d3c, type: 3}
-    volume: 1
+    volume: 0.4
     minPitch: 1
     maxPitch: 1
   - name: Time's Up
@@ -107,7 +107,7 @@ MonoBehaviour:
     maxPitch: 1
   - name: Player Throw buildup
     clip: {fileID: 8300000, guid: 0a26555827bc64d96a6c0df2a25565ad, type: 3}
-    volume: 1
+    volume: 0.6
     minPitch: 1
     maxPitch: 1
   - name: Player Throw throwonly
@@ -115,56 +115,36 @@ MonoBehaviour:
     volume: 1
     minPitch: 1
     maxPitch: 1
-  - name: Footstep Annie
-    clip: {fileID: 8300000, guid: f11ab451c889f494e99f45f04a0220f7, type: 3}
-    volume: 0.38
-    minPitch: 0.9
-    maxPitch: 1
-  - name: Footstep Bun Jovi
-    clip: {fileID: 8300000, guid: 8b5a293cc56f74ac89801414bb076589, type: 3}
-    volume: 0.45
-    minPitch: 0.9
-    maxPitch: 1
-  - name: Footstep Scannor
-    clip: {fileID: 8300000, guid: 137f83a1441d541cb83aa5eb7ea2c2e3, type: 3}
-    volume: 1
-    minPitch: 0.9
-    maxPitch: 1
-  - name: Footstep ZipZub
-    clip: {fileID: 8300000, guid: b2d01651fa5b44043a2591cfeb15f12e, type: 3}
-    volume: 0.92
-    minPitch: 0.9
-    maxPitch: 1
   - name: groundLuggage Collision1
     clip: {fileID: 8300000, guid: 7196d98575bde46e9a59bb7256016990, type: 3}
-    volume: 1
-    minPitch: 1
-    maxPitch: 1
+    volume: 0.6
+    minPitch: 0.9
+    maxPitch: 1.1
   - name: groundLuggage Collision2
     clip: {fileID: 8300000, guid: 31ebe379cba5a4b21a1ce852cef67ca4, type: 3}
-    volume: 1
-    minPitch: 1
-    maxPitch: 1
+    volume: 0.6
+    minPitch: 0.9
+    maxPitch: 1.1
   - name: groundLuggage Collision3
     clip: {fileID: 8300000, guid: 9b6d9318fbd3f4b889977b1fe8b314e3, type: 3}
-    volume: 1
-    minPitch: 1
-    maxPitch: 1
+    volume: 0.6
+    minPitch: 0.9
+    maxPitch: 1.1
   - name: windowLuggage Collision1
     clip: {fileID: 8300000, guid: 82024a9929ac948218f2e91bb002ab61, type: 3}
     volume: 1
-    minPitch: 1
-    maxPitch: 1
+    minPitch: 0.9
+    maxPitch: 1.1
   - name: windowLuggage Collision2
     clip: {fileID: 8300000, guid: 69788a26ad9ae43f894cac1a3fc77ced, type: 3}
     volume: 1
-    minPitch: 1
-    maxPitch: 1
+    minPitch: 0.9
+    maxPitch: 1.1
   - name: windowLuggage Collision3
     clip: {fileID: 8300000, guid: e3d4b83c1c4424e22839458c169927e4, type: 3}
     volume: 1
-    minPitch: 1
-    maxPitch: 1
+    minPitch: 0.9
+    maxPitch: 1.1
   - name: Conveyor Hum
     clip: {fileID: 8300000, guid: 29a877632d46f4adfaa9902719949ff8, type: 3}
     volume: 0.5

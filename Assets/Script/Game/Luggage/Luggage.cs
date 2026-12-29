@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Main luggage runtime. Owns flight colour, grabber tracking, collision audio, and the
-// IsWrapped flag the gate reads before accepting a bag onto a flight.
+// Runtime for every carried item — a luggage or a box. Owns the item's type, grabber tracking,
+// collision audio and pooling identity.
 //
-// Bags never expire. The pressure comes from the gate's departing flight, not from every
-// individual bag rotting on the floor.
+// Items never expire. The pressure comes from the orders' timers, not from every item rotting
+// on the floor.
 public class Luggage : MonoBehaviour
 {
     [Header("Collision Audio")]
@@ -18,26 +18,33 @@ public class Luggage : MonoBehaviour
     [SerializeField, Min(0f)] private float mediumCollisionAudioSpeed = 4f;
     [SerializeField, Min(0f)] private float hardCollisionAudioSpeed = 8f;
     [SerializeField, Min(0f)] private float collisionAudioCooldown = 0.15f;
+    [Tooltip("Share of the hit volume for an item no player has picked up yet, so the belt's pile " +
+             "stays behind the players' own throws.")]
+    [SerializeField, Range(0f, 1f)] private float untouchedHitVolume = 0.3f;
 
     [SerializeField] private Outline outline;
 
     [Header("Wrapping")]
-    [Tooltip("Shell shown once the bag has been wrapped. Authored on the prefab, hidden by " +
-             "default, and switched on by MarkWrapped — the bag itself is never swapped, so its " +
-             "flight colour survives the machine.")]
+    [Tooltip("Plastic shell shown once the item has been wrapped. Authored on the prefab, hidden " +
+             "by default; the item itself is never swapped.")]
     [SerializeField] private GameObject wrapVisual;
+
+    [Header("Tag")]
+    [Tooltip("VIP tag shown once the item has been tagged. Authored on the prefab, hidden by default.")]
+    [SerializeField] private GameObject tagVisual;
+    [Tooltip("How far the tag moves when the item is also wrapped, so it hangs outside the plastic.")]
+    [SerializeField] private Vector3 wrappedTagOffset;
 
     [Header("Menu")]
     [Tooltip("Menu luggage is scenery: LuggageVisualEffects silences its smoke and throw trail.")]
     public bool isTutorialLuggage;
 
-    [Tooltip("Which flight colour this bag counts as. Colour is the whole destination rule: " +
-             "a gate's flight asks for N bags of a colour and any bag of that colour fills a slot.")]
-    public LuggageColor color;
+    [Tooltip("What this item is. An order asks for a type, and any item of that type fills it.")]
+    public ItemType type;
     [HideInInspector] public GameObject sourcePrefab;
 
-    private bool isInStation;
     private bool isInitialized;
+    private Vector3 tagRestPosition;
 
     private float nextCollisionAudioTime;
 
@@ -47,10 +54,17 @@ public class Luggage : MonoBehaviour
     private Collider cachedSurfaceCollider;
 
     public bool IsDelivered { get; set; }
+    // Sitting in a Station's slot: kinematic, and players take it through the station, not by grabbing.
+    public bool IsOnStation { get; set; }
+    // Set by a Conveyor every physics step it carries this item.
+    public float LastConveyorTime { get; set; } = float.NegativeInfinity;
     public bool IsWrapped { get; private set; }
-    public bool IsInStation => isInStation;
+    public bool IsTagged { get; private set; }
     public Rigidbody Body => cachedRigidbody;
     public Collider SurfaceCollider => cachedSurfaceCollider;
+    // The bare item's size in its own space. Measured once, before any plastic or tag is shown, so a
+    // wrapped item is held exactly like a plain one and still reaches the stations.
+    public Bounds LocalBounds { get; private set; }
 
     // Kept as properties so the three collision-audio thresholds stay ordered even if the
     // inspector values are typed out of order.
@@ -60,6 +74,9 @@ public class Luggage : MonoBehaviour
     private void Awake()
     {
         CachePhysicsComponents();
+        LocalBounds = MeasureLocalBounds();
+        if (tagVisual != null)
+            tagRestPosition = tagVisual.transform.localPosition;
     }
 
     private void Start()
@@ -68,7 +85,6 @@ public class Luggage : MonoBehaviour
             Initialize(prefabKey: null);
 
         if (outline != null) outline.enabled = false;
-        ApplyWrapVisual();
     }
 
     /// <summary>
@@ -79,14 +95,15 @@ public class Luggage : MonoBehaviour
     {
         sourcePrefab = prefabKey;
         isInitialized = true;
-        isInStation = false;
         IsDelivered = false;
-        IsWrapped = false;
+        IsOnStation = false;
+        SetWrapped(false);
+        SetTagged(false);
         nextCollisionAudioTime = 0f;
-        ApplyWrapVisual();
         grabbers.Clear();
         lastGrabber = null;
         CachePhysicsComponents();
+        UpdateInterpolation();
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -96,12 +113,9 @@ public class Luggage : MonoBehaviour
 
     private void PlayCollisionAudio(Collision collision)
     {
-        // A bag rattles against the deck for its whole trip down a belt, so every seam and
-        // every bounce fired a clip and the track turned into a constant clatter. Checked
-        // before the cooldown on purpose: a muted belt hit must not eat the cooldown that a
-        // real impact needs. Only the belt itself is silent — bag-on-bag, bag-on-wall and
-        // bag-on-player hits still play while riding it.
-        if (collision.collider.GetComponentInParent<Conveyor>() != null)
+        // Before the cooldown on purpose: a muted belt hit must not eat the cooldown that a real
+        // impact needs.
+        if (IsConveyorHit(collision))
             return;
 
         if (Time.time < nextCollisionAudioTime)
@@ -132,8 +146,15 @@ public class Luggage : MonoBehaviour
             0.35f,
             1f,
             Mathf.InverseLerp(minimumCollisionAudioSpeed, HardCollisionAudioSpeed * 1.5f, collisionSpeed));
+        if (lastGrabber == null)
+            volume *= untouchedHitVolume;
         AudioManager.Instance?.PlaySFX(clipName, volume);
     }
+
+    // A hit against a belt, or against anything while riding one. A bag rattles for its whole trip, so
+    // these make no sound and no smoke.
+    public bool IsConveyorHit(Collision collision) =>
+        Time.time - LastConveyorTime < 0.1f || collision.collider.GetComponentInParent<Conveyor>() != null;
 
     private static bool IsWindowLikeCollision(Collision collision)
     {
@@ -176,6 +197,7 @@ public class Luggage : MonoBehaviour
     {
         if (!grabbers.Contains(playerGrab)) grabbers.Add(playerGrab);
         lastGrabber = playerGrab;
+        UpdateInterpolation();
     }
 
     public PlayerGrab GetLastGrabber()
@@ -186,27 +208,36 @@ public class Luggage : MonoBehaviour
     public void RemoveGrabber(PlayerGrab playerGrab)
     {
         if (grabbers.Contains(playerGrab)) grabbers.Remove(playerGrab);
+        UpdateInterpolation();
     }
 
-    public void SetInStation(bool value)
+    // Unity smooths a loose item between physics steps. A held one is moved by hand every step, which
+    // Unity won't smooth, so its carrier's PlayerSmoothing draws it instead.
+    private void UpdateInterpolation()
     {
-        isInStation = value;
+        if (cachedRigidbody != null)
+            cachedRigidbody.interpolation = GetIsGrabbed()
+                ? RigidbodyInterpolation.None
+                : RigidbodyInterpolation.Interpolate;
     }
 
-    /// <summary>
-    /// Wraps this bag in place: sets IsWrapped and reveals the wrap shell, keeping the same object
-    /// so its flight colour is preserved.
-    /// </summary>
-    public void MarkWrapped()
+    // Wraps (or unwraps) the item in place and shows its plastic shell. The spawner unwraps every
+    // item it rents out, through Initialize.
+    public void SetWrapped(bool wrapped)
     {
-        IsWrapped = true;
-        ApplyWrapVisual();
+        IsWrapped = wrapped;
+        if (wrapVisual != null)
+            wrapVisual.SetActive(wrapped);
+        if (tagVisual != null)
+            tagVisual.transform.localPosition = tagRestPosition + (wrapped ? wrappedTagOffset : Vector3.zero);
     }
 
-    private void ApplyWrapVisual()
+    // Puts the VIP tag on the item, or takes it off. Same rules as SetWrapped.
+    public void SetTagged(bool tagged)
     {
-        if (wrapVisual != null && wrapVisual.activeSelf != IsWrapped)
-            wrapVisual.SetActive(IsWrapped);
+        IsTagged = tagged;
+        if (tagVisual != null)
+            tagVisual.SetActive(tagged);
     }
 
     public bool GetIsGrabbed()
@@ -234,6 +265,30 @@ public class Luggage : MonoBehaviour
             if (cachedSurfaceCollider == null && colliders.Length > 0)
                 cachedSurfaceCollider = colliders[0];
         }
+    }
+
+    private Bounds MeasureLocalBounds()
+    {
+        Bounds combined = new Bounds(Vector3.zero, Vector3.one);
+        bool initialized = false;
+
+        foreach (MeshFilter filter in GetComponentsInChildren<MeshFilter>())
+        {
+            if (filter.sharedMesh == null) continue;
+            Bounds mesh = filter.sharedMesh.bounds;
+            Matrix4x4 toItem = transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 side = new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f);
+                Vector3 corner = toItem.MultiplyPoint3x4(mesh.center + Vector3.Scale(mesh.extents, side));
+
+                if (!initialized) { combined = new Bounds(corner, Vector3.zero); initialized = true; }
+                else combined.Encapsulate(corner);
+            }
+        }
+
+        return combined;
     }
 
     public static bool TryGetFromCollider(Collider collider, out Luggage luggage)

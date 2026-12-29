@@ -55,6 +55,7 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 movementDirection;
     private Vector3 currentVelocity;
     private bool isMoving;
+    private readonly Collider[] turnHits = new Collider[32];
 
     private readonly List<BubbleVisual> activeBubbles = new();
     private readonly Stack<BubbleVisual> pooledBubbles = new();
@@ -135,6 +136,8 @@ public class PlayerMovement : MonoBehaviour
         ReleaseAllBubbles();
     }
 
+    public bool IsMoving => isMoving;
+
     private static bool IsGameplayScene() => GameManager.Instance != null;
 
     private void Start()
@@ -147,7 +150,7 @@ public class PlayerMovement : MonoBehaviour
     {
         UpdateBubbleEffects();
 
-        if (!IsGameplayScene()) return;
+        if (!IsGameplayScene() || GameManager.IsWaitingToStart) return;
         if (cameraTransform == null) return;
         moveInput = moveAction.ReadValue<Vector2>();
 
@@ -197,6 +200,7 @@ public class PlayerMovement : MonoBehaviour
 
         // Snapshot grab anchor BEFORE movement + rotation so we can compute full delta
         Vector3 anchorBefore = (luggageRb != null) ? playerGrab.GetGrabAnchorWorldPosition() : Vector3.zero;
+        Quaternion rotationBefore = transform.rotation;
 
         // Move player
         transform.position += moveDelta;
@@ -211,12 +215,48 @@ public class PlayerMovement : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flatDir), rotSpeed * Time.fixedDeltaTime);
         }
 
-        // Move luggage by full anchor delta (linear movement + rotational arc combined)
+        // Carry the item along with the hands: moved with the anchor (walking, turning and the throw
+        // lift) and turned around it by as much as the player turned. Left to the joint, the turn
+        // came late and the item trailed up to 90 degrees behind the body. Against a wall it is still
+        // left to the joint, which gives way; turning it anyway pushed it out the other side.
         if (luggageRb != null)
         {
-            Vector3 anchorDelta = playerGrab.GetGrabAnchorWorldPosition() - anchorBefore;
-            luggageRb.MovePosition(luggageRb.position + anchorDelta);
+            playerGrab.StepLift(Time.fixedDeltaTime);
+            Vector3 anchorAfter = playerGrab.GetGrabAnchorWorldPosition();
+            Quaternion turn = transform.rotation * Quaternion.Inverse(rotationBefore);
+            if (HasRoomToTurn(held.SurfaceCollider, anchorBefore, anchorAfter, turn))
+            {
+                luggageRb.MovePosition(anchorAfter + turn * (luggageRb.position - anchorBefore));
+                luggageRb.MoveRotation(turn * luggageRb.rotation);
+            }
+            else
+            {
+                luggageRb.MovePosition(luggageRb.position + anchorAfter - anchorBefore);
+            }
         }
+    }
+
+    // False when the held item, turned with the player, would end up inside something that doesn't move.
+    private bool HasRoomToTurn(Collider item, Vector3 anchorBefore, Vector3 anchorAfter, Quaternion turn)
+    {
+        Vector3 position = anchorAfter + turn * (item.transform.position - anchorBefore);
+        Quaternion rotation = turn * item.transform.rotation;
+        Vector3 center = anchorAfter + turn * (item.bounds.center - anchorBefore);
+
+        int count = Physics.OverlapSphereNonAlloc(center, item.bounds.extents.magnitude, turnHits, ~0,
+                                                  QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Collider hit = turnHits[i];
+            bool isFixed = hit.attachedRigidbody == null || hit.attachedRigidbody.isKinematic;
+            if (!isFixed || hit.transform.IsChildOf(transform)) continue;
+
+            if (Physics.ComputePenetration(item, position, rotation,
+                                           hit, hit.transform.position, hit.transform.rotation, out _, out _))
+                return false;
+        }
+
+        return true;
     }
 
     // Movement teleports the body, so the rigidbody's own velocity is only ever an outside shove:
