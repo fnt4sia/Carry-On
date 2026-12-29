@@ -8,6 +8,9 @@
         },
         {
             "m_Id": "2b673edadc0f4276a0b59da9f91c9f89"
+        },
+        {
+            "m_Id": "4a2a3b29dc9642a7b7127eb3097ba68e"
         }
     ],
     "m_Keywords": [],
@@ -44,6 +47,12 @@
         },
         {
             "m_Id": "582c2856417c47f5970a13018240b74a"
+        },
+        {
+            "m_Id": "82db607ce2194a6f9a3e85e1f4cbdd8e"
+        },
+        {
+            "m_Id": "8f8ee7df290141b6b7b0f29e93f2e00b"
         }
     ],
     "m_GroupDatas": [],
@@ -117,6 +126,34 @@
                     "m_Id": "582c2856417c47f5970a13018240b74a"
                 },
                 "m_SlotId": 0
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "82db607ce2194a6f9a3e85e1f4cbdd8e"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "e35e56238d294da3aa8414251da609fe"
+                },
+                "m_SlotId": 4
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "8f8ee7df290141b6b7b0f29e93f2e00b"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "e35e56238d294da3aa8414251da609fe"
+                },
+                "m_SlotId": 5
             }
         }
     ],
@@ -234,7 +271,7 @@
     "m_LiteralFloatMode": false,
     "m_RangeValues": {
         "x": 0.0,
-        "y": 0.8
+        "y": 0.2
     },
     "m_SliderType": 0,
     "m_SliderPower": 3.0,
@@ -259,6 +296,9 @@
         },
         {
             "m_Id": "2b673edadc0f4276a0b59da9f91c9f89"
+        },
+        {
+            "m_Id": "4a2a3b29dc9642a7b7127eb3097ba68e"
         }
     ]
 }
@@ -498,7 +538,7 @@
     "m_Group": {
         "m_Id": ""
     },
-    "m_Name": "CharacterOutline (Custom Function)",
+    "m_Name": "ObjectOutline (Custom Function)",
     "m_DrawState": {
         "m_Expanded": true,
         "m_Position": {
@@ -517,7 +557,13 @@
             "m_Id": "9eec10196b2b428db2efd1e85ce3251e"
         },
         {
+            "m_Id": "947a48d3e9d24ced95cc975eff9a63a9"
+        },
+        {
             "m_Id": "060e54fdc68f4481b7908f5d5177c90c"
+        },
+        {
+            "m_Id": "9eed747fa66147679ea822e5c8c6707a"
         },
         {
             "m_Id": "2d8d70d441aa492d8606e8da793b4d8d"
@@ -535,10 +581,10 @@
         "m_SerializableColors": []
     },
     "m_SourceType": 1,
-    "m_FunctionName": "CharacterOutline",
+    "m_FunctionName": "ObjectOutline",
     "m_FunctionSource": "",
     "m_FunctionSourceUsePragmas": true,
-    "m_FunctionBody": "PositionOS = TransformWorldToObject(PositionWS + normalize(NormalWS) * Width);"
+    "m_FunctionBody": "// QuickOutline leaves rounded normals in UV3 of the items it highlights, which closes the gaps at hard corners.\n// Other models hold something else there, so only a vector of length 1 counts.\nbool rounded = abs(dot(RoundedNormalOS, RoundedNormalOS) - 1) < 0.0001;\nfloat3 direction = rounded ? TransformObjectToWorldNormal(RoundedNormalOS) : normalize(NormalWS);\nfloat3 fatter = PositionWS + direction * Width;\n// Pushed straight away from the camera: the line looks the same but hides behind small steps in the model.\nfatter += normalize(fatter - GetCameraPositionWS()) * PushBack;\nPositionOS = TransformWorldToObject(fatter);"
 }
 
 {
@@ -900,4 +946,203 @@
     "m_KeepLightingVariants": false,
     "m_DefaultDecalBlending": true,
     "m_DefaultSSAO": true
+}
+
+{
+    "m_SGVersion": 1,
+    "m_ObjectId": "4a2a3b29dc9642a7b7127eb3097ba68e",
+    "m_Guid": {
+        "m_GuidSerialized": "049279d4-6ec8-4fec-b629-5904e07fe5e6"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "Push Back (m)",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "Push Back (m)",
+    "m_DefaultReferenceName": "",
+    "m_OverrideReferenceName": "_OutlinePush",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector1ShaderProperty",
+    "m_Value": 0.25,
+    "m_FloatType": 0,
+    "m_LiteralFloatMode": false,
+    "m_RangeValues": {
+        "x": 0.0,
+        "y": 1.0
+    },
+    "m_SliderType": 0,
+    "m_SliderPower": 3.0,
+    "m_EnumType": 0,
+    "m_CSharpEnumString": "",
+    "m_EnumNames": [
+        "Default"
+    ],
+    "m_EnumValues": [
+        0
+    ]
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "d838ad88a10e42218ce5070a5b64309e",
+    "m_Id": 0,
+    "m_DisplayName": "Push Back (m)",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Push Back (m)",
+    "m_StageCapability": 3,
+    "m_Labels": [],
+    "m_Value": 0.0,
+    "m_DefaultValue": 0.0,
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "82db607ce2194a6f9a3e85e1f4cbdd8e",
+    "m_Group": {
+        "m_Id": ""
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -900,
+            "y": 420,
+            "width": 200.0,
+            "height": 120.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "d838ad88a10e42218ce5070a5b64309e"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": false,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "4a2a3b29dc9642a7b7127eb3097ba68e"
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector1MaterialSlot",
+    "m_ObjectId": "9eed747fa66147679ea822e5c8c6707a",
+    "m_Id": 4,
+    "m_DisplayName": "PushBack",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "PushBack",
+    "m_StageCapability": 3,
+    "m_Labels": [],
+    "m_Value": 0.0,
+    "m_DefaultValue": 0.0,
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.UVNode",
+    "m_ObjectId": "8f8ee7df290141b6b7b0f29e93f2e00b",
+    "m_Group": {
+        "m_Id": ""
+    },
+    "m_Name": "UV",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -900,
+            "y": 160,
+            "width": 208.0,
+            "height": 278.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "fb917f7c47984985bb158717dedb8216"
+        }
+    ],
+    "synonyms": [
+        "texcoords",
+        "coords",
+        "coordinates"
+    ],
+    "m_Precision": 0,
+    "m_PreviewExpanded": true,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_OutputChannel": 3
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector4MaterialSlot",
+    "m_ObjectId": "fb917f7c47984985bb158717dedb8216",
+    "m_Id": 0,
+    "m_DisplayName": "Out",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.0
+    },
+    "m_Labels": [],
+    "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "947a48d3e9d24ced95cc975eff9a63a9",
+    "m_Id": 5,
+    "m_DisplayName": "RoundedNormalOS",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "RoundedNormalOS",
+    "m_StageCapability": 3,
+    "m_Labels": [],
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    }
 }

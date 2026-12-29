@@ -6,9 +6,9 @@
 // sun glints on open water. The island shelves aren't in the terrain, so they move with the
 // islands (IslandShallows). It takes the main light's shadows so the drifting clouds darken it.
 //
-// Why it doesn't read the camera depth texture like most water: the outline pass draws edges
-// from the depth and normals textures, so anything under a water surface that doesn't write
-// them shows through as ghost outlines. The graph forces depth write on and Water.mat sits at
+// Why it doesn't read the camera depth texture like most water: SSAO shades from the depth
+// and normals textures, so anything under a water surface that doesn't write them shows
+// through as ghost shading. The graph forces depth write on and Water.mat sits at
 // queue 2450 (end of the opaque range), so the depth-normals prepass sees one flat sea — which
 // means the depth texture holds the water itself, not the seabed. The terrain heightmap is the
 // seabed.

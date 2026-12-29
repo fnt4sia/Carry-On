@@ -44,29 +44,46 @@ The stage-select map, natural since Carstenz's 8 Oct terrain, moved into the pal
 ## The Soft Look (Prototype)
 
 Prototype is on trial with a look matched to Fitra's Blender render of its map (29 Dec 2026): soft
-shadows, a cool lavender floor, warm lamps, and an outline on characters, items and stations only. Nothing in it
-reaches another scene.
+shadows, a cool lavender floor and warm lamps. Nothing in it reaches another scene.
 
 | Piece | What it does |
 |---|---|
 | `Settings/PostProcessing Soft Look` | the grade: small exposure, contrast and saturation cuts, Neutral tonemapping |
-| `Settings/URP-SoftLook-Renderer` | the main renderer with the ink `Outline` limited to some layers, `AGX` on, and SSAO off (it drew crawling dashes on the thin floor gaps whenever the camera drifted, and cost about half the frame). It is index 2 in every URP asset; keep it there |
-| `Outline Items`, a Render Objects feature on that renderer | marks what gets an outline: draws the opaque meshes on the `Player`, `Luggage`, `GrabbedLuggage` and `Station` layers again, only to write the stencil. To outline something else, put its mesh on one of those layers |
-| `Outline` on that renderer | the same ink pass as every other scene, with `Material/Effects/OutlinePostProcessing Items.mat`, which draws only on marked pixels. On the material: `OutlineThickness` is the outer edge in pixels at 1080p (it scales with resolution), the colour's alpha is how dark the line is, and `OutlineSoftness` 1 picks the soft item line. The other scenes leave softness at 0, the original hard line |
-| Main Camera ▸ Renderer | `URP-SoftLook-Renderer`. Set back to Default, the ink outline is on everything again |
+| `Settings/URP-SoftLook-Renderer` | the main renderer with `AGX` on and SSAO off (it drew crawling dashes on the thin floor gaps whenever the camera drifted, and cost about half the frame). It is index 2 in every URP asset; keep it there |
+| Main Camera ▸ Renderer | `URP-SoftLook-Renderer` |
 | `Directional Light` | the sun, from the back left so walls and counters cast towards the camera |
 | `Fill Light (Blue)` | no shadows. Puts the blue on everything that faces up |
 | `Lamps` | three warm point lights: both gate rooms and the feed door |
 | Lighting ▸ Environment | Gradient ambient: blue from above, near-neutral at the sides, warm purple from below |
 
-**Three settings not to change:** `Outline` has *Requirements* on Depth + Normal. It finds edges in those two
-images, and without the setting it only works while SSAO happens to make them. `Outline Items` skips pixels that already hold 1 and decrements the rest,
-because QuickOutline's grab highlight marks its item with 1; overwriting it paints the whole item yellow. And
-`Outline` runs *before* post processing with *Bind Depth-Stencil* on, since the stencil is gone after it.
-
 To use it in another scene, give that scene all of these; the profile alone looks wrong without the
 fill light and the renderer. Colours measured from a camera capture are only right when the capture
 target is HDR, because an 8-bit target clips the whites before the grade.
+
+## Outlines
+
+**An outline is a material on the object, not a camera effect** (30 Dec 2026, Fitra). Characters, items and
+stations carry `Material/Effects/ObjectOutline.mat` in their prefabs, so they have the line in every scene.
+Its shader (`Shader/ObjectOutline`) draws the model again, slightly fatter, in one flat colour, and shows only
+the back of it: what sticks out around the object is the line. Because it is real geometry, MSAA smooths it.
+
+| On the material | What it does |
+|---|---|
+| `Colour` | the line's colour |
+| `Width (m)` | thickness in metres; 0.055 is about 2 px at 1080p from Prototype's camera |
+| `Push Back (m)` | how far behind the object the line sits. Lower draws lines around small steps inside a model, which shimmer; higher hides the line between two bags that touch |
+
+**To outline something new:** add `ObjectOutline` as the last material of its Mesh Renderer. If the mesh already
+uses several materials, Unity draws an extra one on the last part only: do what the characters do, a second
+renderer (`Model Outline`) with the same mesh and bones and `ObjectOutline` in every slot.
+
+- The material's render queue is 3010, just after the plastic wrap, so a wrapped item's line stays visible.
+- Items get rounded corners from QuickOutline, which stores rounded normals in UV3 in Play. Everything else
+  uses the model's own normals.
+- The yellow highlight on an item you can grab is still **QuickOutline**. It draws later and covers the dark line.
+- The old outline was a full-screen pass on the camera (`OutlinePostProcessing`). It guessed edges from the
+  finished image after MSAA, so its lines shimmered when the camera drifted. Don't bring it back; an older tree
+  merged in may still have it on the renderers.
 
 ## Fonts
 
@@ -85,31 +102,17 @@ Player pins, node badges and other world-space overlays sit on layer `WorldUI`
 overlay camera that renders only it, with no post-processing and a cleared depth buffer: WorldUI
 draws over all geometry and nothing occludes it. The overlay renders with
 `Settings/URP-WorldUI-Renderer`, a copy of the main renderer with **no renderer features**, so the
-`Outline` and `AGX` passes never touch WorldUI or run twice. The script picks it by index (1), so
+`AGX` pass never touches WorldUI or runs twice. The script picks it by index (1), so
 every URP asset (Performant, Balanced, High Fidelity) must keep that renderer at index 1. A
 `Camera.Render` capture skips the overlay stack, so WorldUI is missing from those — sign off with
 `ScreenCapture` in Play.
 
-## Overlay vs world space, and the outline pass
-The lobby's team panel is a **Screen Space - Overlay** canvas, as the old logo canvas was before
-it, and that mode is not a style choice. The logo started as World Space and the outlines of scene
-objects behind it drew straight over the artwork. The cause is render order, not parenting:
+## Overlay vs world space
 
-1. `URP-HighFidelity-Renderer` runs a `FullScreenPassRendererFeature` with the
-   `OutlinePostProcessing` material at injection point **`AfterRenderingPostProcessing`** — the
-   last thing in the frame. That pass is where the game's whole outlined look comes from.
-2. A World Space canvas is ordinary transparent geometry (`UI/Default`, render queue 3000) drawn
-   during the camera's normal loop, well before that pass.
-3. `UI/Default` has **`ZWrite Off`**, so the logo never appears in the depth/normals buffers.
+The lobby's team panel is a **Screen Space - Overlay** canvas, and that mode is not a style choice. A World
+Space canvas is ordinary transparent geometry (`UI/Default`, queue 3000, **`ZWrite Off`**), so it never writes
+depth. Anything drawn after it that tests depth ignores it: an [outlined](#outlines) object standing behind the
+canvas (queue 3010) would draw its line over the artwork, and `AGX` grades it with the rest of the frame. Overlay
+canvases are drawn after all of that. If something flat has to sit *over* the world rather than in it, use Overlay.
 
-So the outline pass edge-detects only the geometry *behind* the logo and paints those edges over
-the finished image. Overlay canvases are composited to the backbuffer after the whole SRP loop,
-renderer features included, so they are immune.
-
-If anything flat ever needs to sit *over* the world rather than in it, Overlay is the right mode;
-in World Space the outline feature has to be dealt with too, and the artifact is not fixable by
-moving, reparenting, or re-sorting the canvas.
-
-**`MenuCanvas` is unaffected**, and that is not luck — it is diegetic. It hangs on the banner in
-world space precisely so the terminal's outlines and lighting apply to it; there is no artwork
-underneath for stray edges to spoil, only the flat `Screen` quad (or the `Backdrop` fill).
+**`MenuCanvas` is World Space on purpose:** it hangs on the banner and takes the terminal's lighting and grade.

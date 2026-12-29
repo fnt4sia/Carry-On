@@ -8,7 +8,7 @@ using UnityEngine;
 /// island updates the water with no bake step.
 ///
 /// The water can't read the camera depth texture for this: it writes that texture itself, which
-/// is what stops the outline pass drawing whatever lies under the sea (see Shader/StylizedWater.hlsl).
+/// is what stops SSAO shading whatever lies under the sea (see Shader/StylizedWater.hlsl).
 /// </summary>
 [ExecuteAlways]
 [RequireComponent(typeof(Renderer))]

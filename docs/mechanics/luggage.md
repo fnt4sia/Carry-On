@@ -30,7 +30,7 @@ identity. An order asks for a type, and any item of that type fills it
 - Its underside is 1 m below the pivot, like the case's, because station slots are set for that.
 
 **A model under an item needs Read/Write on** in its import settings: QuickOutline bakes its normals
-at runtime.
+at runtime. The model also needs the dark [outline](../look.md#outlines) as its last material.
 
 **`Box` is a variant of `Normal Luggage`.** It overrides only the model (the root's own renderer is
 removed), root scale, `BoxCollider`, `Wrap Shell`, the two tags and `type`. Physics, VFX, audio, outline and grab behaviour all come

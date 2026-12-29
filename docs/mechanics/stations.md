@@ -114,8 +114,8 @@ remapped to `Model/Level/AIRPORT.001.mat`, the one Level1 uses.
 - Each prefab has a `Model` child that carries the scale, the re-centring offset (the parts are
   exported about 90 m off their pivots) and a 90° turn, so the **button panel faces the prefab's
   front (−Z)**. The mesh under it keeps the FBX's own rotation and scale.
-- The meshes are on the `Station` layer (11), which only Prototype's [outline](../look.md#the-soft-look-prototype)
-  uses. The roots and colliders stay on `Default`.
+- The meshes carry the [outline](../look.md#outlines) as their second material; give a new station the same. They
+  are on the `Station` layer (11), which nothing uses any more. The roots and colliders stay on `Default`.
 - 0.6 is Level1's scale. The input stations are smaller so that the rolls and tag cards on them are
   about the size of the ones you carry, and so they fit beside the gates.
 - **Colliders** are two boxes on the prefab root: the square body, and whatever stands on it (poles,

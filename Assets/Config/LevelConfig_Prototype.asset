@@ -15,20 +15,20 @@ MonoBehaviour:
   levelId: prototype
   sceneName: Prototype
   displayName: Prototype
-  description: Sandbox copy of Level1 for trying mechanics. Not on the stage-select
-    map, not in Build Settings.
-  unlockedByDefault: 0
+  description: 'Two rooms joined by a baggage loop: wrap and tag luggage, then send
+    it out through the right gate.'
+  unlockedByDefault: 1
   nextLevel: {fileID: 0}
   flightCode: AB01
   originCode: CGK
   originName: JAKARTA
   destinationCode: DPS
   destinationName: BALI
-  previewImage: {fileID: 21300000, guid: 7329a1e7e232f4acdb21b2994cbd4136, type: 3}
+  previewImage: {fileID: 21300000, guid: 8d0263b809f97401f84fca5fe5138cf2, type: 3}
   gameTime: 120
-  star1Score: 90
-  star2Score: 180
-  star3Score: 300
+  star1Score: 30
+  star2Score: 60
+  star3Score: 90
   luggagePrefabs:
   - {fileID: 2657728768583679652, guid: 3ff59be8ddf8948129c2020ea3ca360c, type: 3}
   - {fileID: 6892415462726453425, guid: 370206c50c89b440f97db5e49939c3c3, type: 3}

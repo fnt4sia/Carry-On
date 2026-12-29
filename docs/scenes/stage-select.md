@@ -81,7 +81,8 @@ lengthening a label. Nobody has finished the stage → both scores read `-`, not
 (962 × 540, since 20 Oct 2026). That file is a Blender viewport capture: Blender's
 `(0) Collection | Cylinder.004` overlay text sits in its top-left 10 px, and the viewport grid lines
 show faintly. Re-export it with Overlays off to clean it up. A stage with no image leaves the
-window blank white (Stage 2 today). The same field feeds the stage-end card's `Level Image/Preview`
+window blank white (Stage 2 today). Prototype uses `LevelScreenshot/Prototype.png` (960 × 540, taken in
+Play); retake it when the level's camera or lighting changes. The same field feeds the stage-end card's `Level Image/Preview`
 (406 × 300, also stretched), so Stage 1's end card now shows the shot too.
 
 ## The ring is the stage's area

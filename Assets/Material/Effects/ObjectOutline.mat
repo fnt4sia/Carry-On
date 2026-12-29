@@ -20,7 +20,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: CharacterOutline
+  m_Name: ObjectOutline
   m_Shader: {fileID: -6465566751694194690, guid: d646d0ad1ad5c4c74bd2d01a33f1c679,
     type: 3}
   m_Parent: {fileID: 0}
@@ -30,7 +30,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 3010
   stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
@@ -52,10 +52,11 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _OutlineWidth: 0.025
-    - _QueueControl: 0
+    - _OutlinePush: 0.15
+    - _OutlineWidth: 0.055
+    - _QueueControl: 1
     - _QueueOffset: 0
     m_Colors:
-    - _OutlineColor: {r: 0.03, g: 0.03, b: 0.09999997, a: 1}
+    - _OutlineColor: {r: 0.168, g: 0.039, b: 0.264, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

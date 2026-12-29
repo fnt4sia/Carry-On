@@ -32,8 +32,8 @@ rules too, so they live here and not on the gate ([delivery](../mechanics/delive
 
 ## Current balance
 
-All four stages are `Scenes/Stages/Level1–4`, each with its own config, chained 1 → 2 → 3 → 4, all
-ticked in Build Settings (3 Dec 2026). Level2–4 are Carstenz's layouts (`eb2954e`); every stage uses
+All four stages are `Scenes/Stages/Level1–4`, each with its own config, chained 1 → 2 → 3 → 4. They are
+[switched off for the publisher build](#the-publisher-build) (30 Dec 2026). Level2–4 are Carstenz's layouts (`eb2954e`); every stage uses
 the booth `DeliveryGate` ([delivery](../mechanics/delivery-and-scoring.md)).
 
 Since the 16 Dec 2026 reset, every config (Prototype included) drops the same two items and orders
@@ -42,7 +42,7 @@ the same two:
 | Config | Round | Stars | Spawn | Max active | Belt pool | Orders ask for | Order timer | New order every | Max orders |
 |---|---:|---|---:|---:|---|---|---:|---:|---:|
 | Stage 1, 2 | 120s | 90 / 180 / 300 | 2.5s | 20 | Normal Luggage, Box | Luggage, Box | 35s | 15s | 5 |
-| Prototype | 120s | 90 / 180 / 300 | 2.5s | 12 | Normal Luggage, Box | Luggage, Box | 70s | 25s | 3 per gate |
+| Prototype | 120s | 30 / 60 / 90 | 2.5s | 12 | Normal Luggage, Box | Luggage, Box | 70s | 25s | 3 per gate |
 | Stage 3, 4 | 120s | 90 / 180 / 300 | 2.5s | 20 | Normal Luggage, Box | Luggage, Box | 60s | 15s | 5 |
 
 None of them is balanced for the new orders yet. The stars still assume the old dispatch payouts.
@@ -138,16 +138,15 @@ never enough.
 
 | Config | `sceneName` | Build index | Luggage pool |
 |---|---|---:|---|
-| `LevelConfig_Stage1` | `Level1` | 2 | Normal Luggage, Box |
-| `LevelConfig_Stage2` | `Level2` | 3 | Normal Luggage, Box |
-| `LevelConfig_Stage3` | `Level3` | 4 | Normal Luggage, Box |
-| `LevelConfig_Stage4` | `Level4` | 5 | Normal Luggage, Box |
-| `LevelConfig_Prototype` | `Prototype` | — (not in build) | Normal Luggage, Box |
+| `LevelConfig_Stage1` | `Level1` | — (unticked) | Normal Luggage, Box |
+| `LevelConfig_Stage2` | `Level2` | — (unticked) | Normal Luggage, Box |
+| `LevelConfig_Stage3` | `Level3` | — (unticked) | Normal Luggage, Box |
+| `LevelConfig_Stage4` | `Level4` | — (unticked) | Normal Luggage, Box |
+| `LevelConfig_Prototype` | `Prototype` | 2 | Normal Luggage, Box |
 
 **`Scenes/Prototype/Prototype.unity` is the sandbox for new mechanics.** It has its own
 `LevelConfig_Prototype` (`levelId` `prototype`, no `nextLevel`), so a round there never writes a stage's
-save. It isn't in Build Settings or on the map: press Play in it and `DebugAutoJoin` joins two keyboard
-players. Mechanic work done there lands in shared scripts and prefabs, so it reaches Level1–4 too. That
+save. Press Play in it and `DebugAutoJoin` joins two keyboard players, or reach it from the map. Mechanic work done there lands in shared scripts and prefabs, so it reaches Level1–4 too. That
 is expected (Fitra); keep the stages' layouts intact.
 
 **Its map is `Model/Level/LevelPrototype.fbx`** (29 Dec 2026), two mirrored rooms with a wall between
@@ -170,11 +169,20 @@ them. Roots:
   the glass booths sit level with the floor, and the counters are low enough to reach a machine on them.
 - The border on the floor around the feed is `Plane.042`, with `Material/Map/CautionArea` on it. Keep its
   tiling at 1: the stripes in the texture don't meet at its edges, so a repeat shows a broken stripe.
-- The camera is `(20, 35.5, 0)`, 57.5° down, FOV 55 (Fitra).
+- Fitra sets the camera by hand in the scene and is still tuning it; read it there, don't overwrite it.
 - Its lighting, grade and renderer are its own: [the Soft Look](../look.md#the-soft-look-prototype).
 
-Build Settings lists `Menu/MainMenu`, `Menu/ChooseStage` and `Stages/Level1`–`Level4`, all ticked
-(3 Dec 2026). `SceneLoader` loads by name, so no two scenes in the build may share a file name.
+### The publisher build
+
+Since 30 Dec 2026 the build holds one level, Prototype (Fitra, for the publisher to test). Ticked in Build
+Settings: `Menu/MainMenu`, `Menu/ChooseStage`, `Prototype/Prototype`. `Stages/Level1`–`Level4` are listed but
+unticked, and their islands in `ChooseStage` are switched off. `Prototype Island` stands on Level 1's spot, the
+only open sea near the planes; it is unlocked from the start and has no `nextLevel`, so no route.
+
+To bring the stages back: tick the four scenes, switch on the four `Level N Island` objects under `Level Islands`,
+and switch off `Prototype Island` (or move it).
+
+`SceneLoader` loads by name, so no two scenes in the build may share a file name.
 *Validate All Build Scenes* skips an unticked scene.
 
 **Build Settings decides which stages a build contains.** Stage select routes Node 1–4 at
@@ -314,9 +322,9 @@ may be widened along its own X); the
 (`position.y + 4.0 × scale.y`) on any two belts that touch seen from above. Separate runs may differ
 (29 Dec 2026).
 
-**Known findings (29 Dec 2026):** Validate All Build Scenes reports 14
-belt-stripe errors on Carstenz's rotated feed belts and turns (the belt materials only scroll along
-world axes), and nothing else.
+**Known findings (30 Dec 2026):** Validate All Build Scenes reports 2 belt-stripe errors, both on
+MainMenu's conveyor turns, and nothing else. With Level1–4 ticked again it reports 14: the rest are
+Carstenz's rotated feed belts and turns (the belt materials only scroll along world axes).
 
 Add a check whenever you catch yourself saying "I forgot to…". Rule of thumb: if the mistake can
 be described numerically or as a missing reference, it belongs here. If it needs eyes — does the

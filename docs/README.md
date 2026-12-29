@@ -102,13 +102,15 @@ Unity's `Editor/` folder-name rule rather than from any config file.
 
 ## Scenes
 
-Build Settings contains **six scenes**, all ticked:
+Build Settings has **three scenes ticked** ([the publisher build](scenes/levels.md#the-publisher-build), 30 Dec 2026):
 
 | Index | Scene |
 |---:|---|
 | 0 | `Menu/MainMenu` |
 | 1 | `Menu/ChooseStage` |
-| 2–5 | `Stages/Level1` … `Stages/Level4` |
+| 2 | `Prototype/Prototype` |
+
+`Stages/Level1`–`Level4` are listed but unticked for now.
 
 Each stage points its `LevelContext` at its own `LevelConfig_Stage1..4`, chained 1 → 2 → 3 → 4.
 Level2–4 are Carstenz's layouts (3 Dec 2026). The old-design scenes (pile Level1, loop Level2,

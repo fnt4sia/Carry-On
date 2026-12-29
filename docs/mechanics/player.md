@@ -166,8 +166,8 @@ pin never hides.
 **Ring.** One shared material, `Assets/Material/World/PlayerRing.mat` (URP Unlit, transparent),
 tinted per player through a `MaterialPropertyBlock` — nothing is cloned and no material leaks.
 `alpha` is 0.85 (0.35 until 29 Dec 2026): from Prototype's steep camera the ring is what finds a
-player. The body mesh sits on the `Player` layer, which is what the [Soft Look](../look.md#the-soft-look-prototype)
-outline draws; a new character needs that too. It spins at `spinSpeed` (45°/s) written as a **world** rotation, so it turns
+player. A new character also needs the dark
+[outline](../look.md#outlines): a `Model Outline` copy of its body mesh, as the other four have. The ring spins at `spinSpeed` (45°/s) written as a **world** rotation, so it turns
 steadily instead of swinging every time the body does, and it sits at the collider's
 `bounds.min.y` plus `groundOffset` so it stays on the floor without z-fighting.
 

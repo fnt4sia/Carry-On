@@ -61,8 +61,8 @@ brings back the parallax offset). The cloud-sea fog of war that covered every lo
 was removed on 5 Oct 2026 at Fitra's request, with its script, shaders, materials and meshes —
 stage progress now lives on the landing rings. Don't rebuild it.
 
-The water is written to avoid the outline pass's ghosting: that pass draws edges from the depth
-and normals textures, so anything under a surface that doesn't write them (the old water) had its
+The water writes depth and normals on purpose. The old camera outline (removed 30 Dec 2026) and SSAO,
+which is still on, both read those textures, so anything under a surface that doesn't write them (the old water) had its
 silhouette traced across the sea. `StylizedWater` is a transparent Unlit Shader Graph with depth
 write **forced on**, and `Water.mat` overrides its queue to **2450** (`_QueueControl` = user
 override) — inside the opaque range the depth-normals prepass renders. Its generated `DepthOnly` /

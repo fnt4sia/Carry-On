@@ -6,7 +6,7 @@ BoardMenuRow, UIPulse, CameraFocus}.cs`
 The menu half of the MainMenu scene: the diegetic banner, its views and the camera lean, the save
 and settings panels, and the board rows. The players' half — where joined characters stand and the
 team panel — is in [lobby](lobby.md). Why the banner is world space while the team panel is an
-overlay is in [look](../look.md#overlay-vs-world-space-and-the-outline-pass).
+overlay is in [look](../look.md#overlay-vs-world-space).
 
 The authored `Main Camera` pose frames both the menu banner and the character lineup; it only
 leaves that pose to lean in on a panel ([views](#views-and-the-camera-lean)). The entire menu is a

@@ -46,9 +46,9 @@ scales the characters in the lobby; they stand at prefab scale, ~`5.3` world uni
 peaks ~110%) so it reads as bursting out of the bubbles. A slot with no burst still pops. The burst
 is two mesh-particle systems on the `Cloud.001` bubble mesh — a 14-puff cloud around the body and a
 14-puff fizz rising from the feet — using `Airplane1`, the **opaque** puff material `WalkSmoke`
-already uses. Don't switch it to the transparent `Bubble Colour`: the outline pass works off the
-depth texture, which transparent puffs don't write, so the character's outlines draw *through* the
-bubbles as a grey ghost figure. Each burst is tinted per player through a MaterialPropertyBlock,
+already uses. Don't switch it to the transparent `Bubble Colour`: transparent puffs don't write depth,
+so the character's [outline](../look.md#outlines), which is drawn after them, would show *through* the
+bubbles as a ghost figure. Each burst is tinted per player through a MaterialPropertyBlock,
 `joinBubbleTint` (0.5) of the way from the material colour to `PlayerIndicator.CurrentColor`.
 `onPlayerJoined` fires from `PlayerInput.OnEnable`, **before** the pin's `Awake`, so `CurrentColor`
 resolves its owner lazily — before that fix every burst came out white. Returning to the lobby with
@@ -140,7 +140,7 @@ margin (8 px left under it) and is the one case that is not even.
   within ~8%). The panel isn't: `Multiplayer2` has a 32 px sprite border and the Image is *Sliced*,
   so it widened from its native 289 px to 346 without stretching its rounded corners or shadow.
   Resize it by width, not scale.
-- **Overlay, not World Space**, for the reason in [look](../look.md#overlay-vs-world-space-and-the-outline-pass). The canvas has no
+- **Overlay, not World Space**, for the reason in [look](../look.md#overlay-vs-world-space). The canvas has no
   `GraphicRaycaster` — the panel is display-only, and without one it can never swallow a click
   meant for the banner.
 - **Placement was checked against the lineup** at 2 and 4 players; in the bottom-right corner the

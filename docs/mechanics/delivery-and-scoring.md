@@ -131,7 +131,8 @@ one `RoundScoreContext.TryRecordDelivery`, so the delivery count is the number o
 
 > **Scoring has no safety net.** There are no tests in this project, and a scoring bug is
 > invisible during playtesting: the game just feels unfair. Re-check the numbers by hand when you
-> touch `DeliveryGate`. Star thresholds are still 90 / 180 / 300 everywhere (9 / 18 / 30 orders in
+> touch `DeliveryGate`. Star thresholds are 30 / 60 / 90 on Prototype (3 / 6 / 9 orders, for the
+> publisher build) and still 90 / 180 / 300 on Stage 1–4 (9 / 18 / 30 orders in
 > 120 s) and haven't been tuned for this flow.
 
 Checked in Play (16 Dec 2026, Prototype): a box dropped into the booth with a box order up took

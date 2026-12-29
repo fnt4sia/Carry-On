@@ -170,8 +170,8 @@ root scale 1, screen facing local **−Z**.
 ```text
 LogoTV                     root at (−64.95, 11.59, 92.85), identity rotation
 ├── Body                   Cube 8.6 × 5.0 × 0.35, TV Casing
-├── Bezel/Top,Bottom,Left,Right   0.3-wide bars, 0.08 proud of the front — the outline pass
-│                          catches that step, which is what makes the screen read as recessed
+├── Bezel/Top,Bottom,Left,Right   0.3-wide bars, 0.08 proud of the front, so the screen
+│                          reads as recessed
 ├── Screen                 Quad 8.0 × 4.4, TV Screen (the unlit CRT; TV Screen Plain 6–20 Oct 2026)
 ├── ScreenCanvas           World Space, 8000 × 4400 at scale 0.001, 0.015 in front of Screen,
 │   │                      CanvasGroup + SignFlicker (same values as WallSignage), layer UI, no raycaster
@@ -182,8 +182,7 @@ LogoTV                     root at (−64.95, 11.59, 92.85), identity rotation
 `TV Casing` is a copy of the `AIRPORT` material with no texture and base colour **`#460046`** —
 the palette texel the signage boards and their arms sample, so the TV matches the other signs.
 The screen is a real mesh rather than a black `Image`: when `SignFlicker` dips the canvas alpha the
-logo fades against the screen, and the outline pass has flat geometry behind the logo instead of
-edge-detecting whatever is behind the canvas. The logo is tinted `(0.88, 0.93, 1)` — a cool
+logo fades against the screen instead of whatever is behind the canvas. The logo is tinted `(0.88, 0.93, 1)` — a cool
 white-balance so it reads as emitted light rather than a sticker; change `Logo`'s Image colour to
 retune. The arms are sized to this one pillar (the old sign's arms ended at world `x −71.85`), and
 the `WallSignage2` plaque's posts end at `y 10.43` behind the TV — keep the TV's bottom edge below
